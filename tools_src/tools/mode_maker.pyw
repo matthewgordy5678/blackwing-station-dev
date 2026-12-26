@@ -275,8 +275,14 @@ class DiffDialog(tk.Toplevel):
         ttk.Label(bar, text="The old files are kept in %s" % backup, style="Dim.TLabel").pack(side="left")
         ttk.Button(bar, text="Write these changes", style="Accent.TButton", command=self.yes).pack(side="right")
         ttk.Button(bar, text="Cancel", command=self.destroy).pack(side="right", padx=6)
-        t = tk.Text(self, bg="#0d0f14", fg=FG, font=("Consolas", 10), wrap="none", bd=0)
-        t.pack(fill="both", expand=True, padx=10)
+        box = ttk.Frame(self)
+        box.pack(fill="both", expand=True, padx=10)
+        t = tk.Text(box, bg="#0d0f14", fg=FG, font=("Consolas", 10), wrap="none", bd=0)
+        sy, sx = ttk.Scrollbar(box, command=t.yview), ttk.Scrollbar(box, orient="horizontal", command=t.xview)
+        t.configure(yscrollcommand=sy.set, xscrollcommand=sx.set)
+        sy.pack(side="right", fill="y")
+        sx.pack(side="bottom", fill="x")
+        t.pack(side="left", fill="both", expand=True)
         for tag, c in (("+", GOOD), ("-", BAD), ("h", ACCENT), ("w", WARN)):
             t.tag_configure(tag, foreground=c)
         for w in warnings:

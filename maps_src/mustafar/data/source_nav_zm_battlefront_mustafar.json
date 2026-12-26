@@ -1,0 +1,53 @@
+{
+  "detached_playable_regions": [],
+  "evidence_level": "offline grid + BO3 source entities; no live traversal",
+  "floor": {
+    "components": 1104,
+    "free_cells": 117154,
+    "main_components": [
+      44
+    ],
+    "reached_cells": 13756,
+    "reached_from_start_only": 13756,
+    "reached_via_prop_islands": 0
+  },
+  "floorless_pathnodes": [],
+  "generated": "2026-12-14T13:49:44",
+  "inputs": {
+    "grid": "staged/uce_v1_1213/zm_battlefront_mustafar/out/_own/zm_battlefront_mustafar\\grid.npz",
+    "grid_sha256": "f373760d85b8193e9fa2729d43dd3dcd4835cf23f44e4d8985fde69b044599da",
+    "map_ents": "E:\\zm_bo7_propmatch\\gw\\bo3_map_zm_battlefront_mustafar\\bo3\\maps\\zm_battlefront_mustafar.map_ents",
+    "map_ents_sha256": "9afc241cba5bb3d624a67bc5205adde0338f71ac84168a2bdd4b80697853cff2",
+    "recipe": "staged/uce_v1_1213/zm_battlefront_mustafar/out/_own/zm_battlefront_mustafar\\recipe.json",
+    "recipe_sha256": "6233e97c3d715a09f220e75b23d4f20ff91ce2212eb41833fbbab6d193572fdd",
+    "solid": "staged/uce_v1_1213/zm_battlefront_mustafar/out/_own/zm_battlefront_mustafar\\solid.json",
+    "solid_sha256": "531d8946ebf48ea9a2d39072cf2b4bcbd2721ddc20401be3cba0b8797d0afaba"
+  },
+  "map": "zm_battlefront_mustafar",
+  "non_playable_regions": {
+    "cells": 100916,
+    "count": 450,
+    "note": "walkable floor with no BO3 path node on it. Mostly roofs/exterior, but BO3 AI also paths on a compiled navmesh that the export does not carry: absence of path nodes is NOT proof zombies never go there, only that path-node evidence cannot justify adding zombie nav there."
+  },
+  "orphan_traversal_begins": [],
+  "pathnode_density_per_1000_reached_cells": 0.0,
+  "pathnodes": {
+    "on_cut_off_playable_regions": 0,
+    "on_detached_playable_regions": 0,
+    "on_detached_regions_not_joined_by_source": 0,
+    "on_reached_floor": 0,
+    "without_converted_floor": 0
+  },
+  "plan": {
+    "detached_regions_with_points": 0,
+    "points": 1023
+  },
+  "proposed_links": [],
+  "schema": "blackwing.source_nav_report/1",
+  "source": {
+    "pathnodes": 0,
+    "traversals": 0
+  },
+  "traversals": [],
+  "verdict": "NO_SOURCE_NAV"
+}

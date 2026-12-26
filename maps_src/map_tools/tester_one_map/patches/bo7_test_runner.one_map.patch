@@ -1,0 +1,57 @@
+--- a/tools_src/tools/bo7_test_runner.py
++++ b/tools_src/tools/bo7_test_runner.py
+@@ -248,8 +248,32 @@
+     ours = {os.path.basename(x) for x in plan["live"]}
+     others = [d for d in sorted(os.listdir(P["mods"])) if d.startswith("blackwing_import_") and d not in ours] \
+         if os.path.isdir(P["mods"]) else []
+-    if others:
+-        add("warn", "other import packs in mods (64 GSC scripts per match): %s" % ", ".join(others))
++    # SCRIPT GATE (12-01, one map at a time): the real slot count for THIS
++    # install, not an estimate. A bundle plan installs every pack's parts;
++    # a project plan installs one pack (+1 script). OVER = fail -- the gate
++    # is kept, it just fires here instead of later; the fix is to install
++    # one map at a time, never to raise the cap. Falls back to the old
++    # warning when tester_one_map is absent, so the runner never breaks.
++    try:
++        import tester_one_map as TOM
++        gate = TOM.slot_gate(P["kronos"], [plan["staging"]],
++                             replace_imports=(plan["kind"] == "bundle"),
++                             exclude=plan.get("park_first") or (), log=lambda s: None)
++        if gate["status"] == "OVER":
++            add("fail", "script cap: %d of 64 OVER THE CAP (this install +%d script(s), %d live now): "
++                        "park a mod before installing, or test one map at a time "
++                        "(tester_one_map.py check --bundle %s)" % (
++                            gate["total"], gate["candidate"], gate["live"],
++                            plan.get("bundle") or plan["key"]))
++        elif gate["status"] == "AT CAP":
++            add("warn", "script cap: %d of 64 AT CAP (this install +%d script(s)): the next script "
++                        "Kronos links would be dropped" % (gate["total"], gate["candidate"]))
++        else:
++            add("ok", "script cap: %d of 64 (this install +%d script(s), %d live now)" % (
++                gate["total"], gate["candidate"], gate["live"]))
++    except Exception:  # noqa: BLE001 - gate unavailable, keep the old warning
++        if others:
++            add("warn", "other import packs in mods (64 GSC scripts per match): %s" % ", ".join(others))
+     if plan.get("handoff"):
+         h = plan["handoff"]
+         ok = os.path.isfile(os.path.join(h, "handoff.json")) and os.path.isfile(os.path.join(h, "results.template.json"))
+@@ -731,6 +755,10 @@
+                     help="OVERNIGHT ALL-MAPS TEST (tools\\overnight_tester.py): every pack of the bundle, report "
+                          "data\\autotest\\reports\\overnight_<date>.md")
+     ap.add_argument("--maps", default="", help="--overnight: only these pack keys (k1,k2)")
++    ap.add_argument("--install", choices=["one", "bundle"], default="one",
++                    help="--overnight: one = install one map at a time (default; the whole bundle "
++                         "is parked first), bundle = install the whole bundle at once (the script "
++                         "gate may refuse it)")
+     ap.add_argument("--plan", choices=["maps", "walls", "both"], default="maps",
+                     help="--overnight: maps = pack self-tests, walls = wall piece check on every host, both")
+     ap.add_argument("--hours", type=float, default=9.0, help="--overnight: overall time budget")
+@@ -754,7 +782,7 @@
+         cfg = OT.config(bundle=a.bundle or "", maps=a.maps, plan=a.plan, minutes=a.minutes if a.minutes != 6.0 else
+                         None, match_timeout=a.match_timeout, hours=a.hours, shots_every=a.shots_every,
+                         after="off" if a.after == "restore" and "--after" not in (argv or sys.argv) else a.after,
+-                        apply=a.apply, resume=not a.no_resume)
++                        apply=a.apply, resume=not a.no_resume, install=a.install)
+         rep = OT.run(cfg, dry_run=a.dry_run, log=lambda s: print(s, flush=True))
+         return 0 if rep.get("finished") or a.dry_run else 1
+     if not (a.project or a.bundle):

@@ -1,0 +1,202 @@
+{
+  "remove": [
+    {
+      "id": "ashes_crate_01",
+      "classname": "script_model",
+      "kind": "prop",
+      "model": "sat_crate_01",
+      "targetname": null,
+      "origin": [
+        1200.0,
+        2100.0,
+        0.0
+      ],
+      "why": "props"
+    },
+    {
+      "id": "ashes_bench_01",
+      "classname": "script_model",
+      "kind": "prop",
+      "model": "sat_bench_01",
+      "targetname": null,
+      "origin": [
+        900.0,
+        1900.0,
+        0.0
+      ],
+      "why": "props"
+    },
+    {
+      "id": "ashes_lamp_01",
+      "classname": "script_model",
+      "kind": "prop",
+      "model": "sat_lamp_01",
+      "targetname": null,
+      "origin": [
+        1500.0,
+        2000.0,
+        0.0
+      ],
+      "why": "props"
+    },
+    {
+      "id": "ashes_door_main",
+      "classname": "script_brushmodel",
+      "kind": "door",
+      "model": null,
+      "targetname": "zm_door_01",
+      "origin": [
+        1100.0,
+        2100.0,
+        10.0
+      ],
+      "why": "doors"
+    },
+    {
+      "id": "ashes_perk_jug",
+      "classname": "script_model",
+      "kind": "machine",
+      "model": "sat_perk_machine_01",
+      "targetname": "perk_juggernog",
+      "origin": [
+        1300.0,
+        1800.0,
+        0.0
+      ],
+      "why": "perk machines"
+    },
+    {
+      "id": "ashes_mystery_box",
+      "classname": "script_model",
+      "kind": "machine",
+      "model": "sat_mystery_box_01",
+      "targetname": "mystery_box",
+      "origin": [
+        800.0,
+        2200.0,
+        0.0
+      ],
+      "why": "mystery box"
+    },
+    {
+      "id": "ashes_wallbuy_sign",
+      "classname": "script_model",
+      "kind": "buyable",
+      "model": "sat_wallbuy_sign",
+      "targetname": null,
+      "origin": [
+        1400.0,
+        2300.0,
+        0.0
+      ],
+      "why": "wall-buys"
+    },
+    {
+      "id": "zombie_spawner_01",
+      "classname": "script_model",
+      "kind": "spawn",
+      "model": null,
+      "targetname": "zombie_spawner_01",
+      "origin": [
+        2000.0,
+        2000.0,
+        0.0
+      ],
+      "why": "zombie spawns"
+    },
+    {
+      "id": "riser_01",
+      "classname": "script_model",
+      "kind": "spawn",
+      "model": null,
+      "targetname": "riser_location_01",
+      "origin": [
+        2100.0,
+        1900.0,
+        0.0
+      ],
+      "why": "zombie spawns"
+    },
+    {
+      "id": "ashes_statue_01",
+      "classname": "script_model",
+      "kind": "prop",
+      "model": "sat_statue_01",
+      "targetname": null,
+      "origin": [
+        500.0,
+        500.0,
+        0.0
+      ],
+      "why": "props"
+    },
+    {
+      "id": "ashes_barrel_01",
+      "classname": "script_model",
+      "kind": "prop",
+      "model": "sat_barrel_01",
+      "targetname": null,
+      "origin": [
+        600.0,
+        600.0,
+        0.0
+      ],
+      "why": "props"
+    }
+  ],
+  "keep": [
+    {
+      "id": "ashes_fountain_center",
+      "classname": "script_model",
+      "kind": "prop",
+      "model": null,
+      "targetname": null,
+      "origin": [
+        1000.0,
+        2000.0,
+        0.0
+      ],
+      "why": "no model and no name \u2014 cannot be matched exactly in game (the live remover protects these too)"
+    },
+    {
+      "id": "player_start_01",
+      "classname": "info_player_start",
+      "kind": "spawn",
+      "model": null,
+      "targetname": "info_player_start",
+      "origin": [
+        1000.0,
+        1000.0,
+        0.0
+      ],
+      "why": "player start \u2014 the engine needs it for the first spawn"
+    },
+    {
+      "id": "ashes_fountain_basin_brush",
+      "classname": "worldspawn",
+      "kind": "brush",
+      "model": null,
+      "targetname": null,
+      "origin": [
+        1000.0,
+        2000.0,
+        -10.0
+      ],
+      "why": "baked into the map file (brush/worldspawn) \u2014 GSC cannot delete it"
+    },
+    {
+      "id": "ashes_mystery_thing",
+      "classname": "",
+      "kind": "other",
+      "model": null,
+      "targetname": null,
+      "origin": [
+        3000.0,
+        3000.0,
+        0.0
+      ],
+      "why": "no classname \u2014 erasable cannot be confirmed"
+    }
+  ],
+  "remove_player_starts": false
+}

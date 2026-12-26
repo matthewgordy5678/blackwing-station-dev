@@ -1,0 +1,76 @@
+--- a/tools_src/tools/map_import.py
++++ b/tools_src/tools/map_import.py
+@@ -5546,16 +5546,56 @@
+     import shutil
+     usings, bodies, keys = [], [], []
+     pack_usings = []
++    # --- incremental build cache (map_build_cache.py, 2026-12-01) --------
++    # Reuse a pack's cached GSC when the project JSON + builder code are
++    # unchanged and the cached file still hashes OK. Any miss, any error,
++    # or a missing map_build_cache.py falls back to a full build_pack.
++    # Requires map_build_cache.py next to map_import.py (same tools dir).
++    # NOTE: a cache hit skips build_pack's side effects (_plan.json +
++    # mod.json writes into the temp dir); those files already exist with
++    # identical content from the first build of this fingerprint.
++    try:
++        import map_build_cache as _MBC
++        _cache = _MBC.CacheManifest(_MBC.manifest_path_for(bundle_dir(name)))
++        _versions = _MBC.default_tool_versions(
++            [os.path.abspath(__file__), getattr(M, "__file__", None)])
++        _pack_cache_dir = os.path.join(bundle_dir(name), ".bw_pack_cache")
++        os.makedirs(_pack_cache_dir, exist_ok=True)
++    except Exception as _cache_err:  # noqa: BLE001 - cache must never break a build
++        _cache = None
++        log("build cache disabled (%s)" % _cache_err)
+     for pp in project_paths:
+         proj = M.load_project(pp)
+-        tmp = tempfile.mkdtemp(prefix="bwimp_")
+-        try:
+-            if not build_pack(proj, True, tmp):
+-                raise SystemExit("build failed: %s" % pp)
+-            gp = os.path.join(tmp, "scripts", "zm_blackwing_import_%s.gsc" % proj["map"])
+-            text = open(gp, encoding="utf-8").read()
+-        finally:
+-            shutil.rmtree(tmp, ignore_errors=True)
++        _pack_key = _pack_fp = None
++        _hit = False
++        _why = "cache disabled"
++        if _cache is not None:
++            try:
++                _pack_key = _MBC.pack_key_for(pp, proj)
++                _pack_fp = _MBC.fingerprint(pp, None, _versions)
++                _hit, _why, _ent = _cache.check_pack(_pack_key, _pack_fp)
++            except (OSError, ValueError) as _exc:
++                _hit, _why, _ent = False, "fingerprint failed (%s)" % _exc, None
++            if _hit:
++                log("pack %s SKIPPED (unchanged, cached GSC verified)" % _pack_key)
++                text = open(_ent["gsc_path"], encoding="utf-8").read()
++        if not _hit:
++            if _cache is not None:
++                log("pack %s REBUILT (%s)" % (_pack_key, _why))
++            tmp = tempfile.mkdtemp(prefix="bwimp_")
++            try:
++                if not build_pack(proj, True, tmp):
++                    raise SystemExit("build failed: %s" % pp)
++                gp = os.path.join(tmp, "scripts", "zm_blackwing_import_%s.gsc" % proj["map"])
++                text = open(gp, encoding="utf-8").read()
++                if _cache is not None and _pack_fp is not None:
++                    _cached_gp = os.path.join(
++                        _pack_cache_dir, "zm_blackwing_import_%s.gsc" % proj["map"])
++                    with open(_cached_gp, "w", encoding="utf-8", newline="\n") as _f:
++                        _f.write(text)
++                    _cache.record_pack(_pack_key, _pack_fp, _cached_gp)
++            finally:
++                shutil.rmtree(tmp, ignore_errors=True)
+         pu = [line for line in text.splitlines() if line.startswith("#using")]
+         pack_usings.append(pu)
+         for line in pu:
+@@ -5565,6 +5605,8 @@
+         keys.append({"key": proj["map"], "title": proj.get("title", proj["map"]), "bo7map": proj["bo7map"],
+                      "bo7_title": proj.get("bo7_title") or HOST_TITLES.get(proj["bo7map"], proj["bo7map"]),
+                      "project": os.path.abspath(pp)})
++    if _cache is not None:
++        _cache.save()
+     d = bundle_dir(name)
+     os.makedirs(os.path.join(d, "scripts"), exist_ok=True)
+     for old in os.listdir(os.path.join(d, "scripts")):

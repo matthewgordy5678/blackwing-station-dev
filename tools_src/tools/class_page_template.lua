@@ -285,8 +285,8 @@ do
   -- what stands on card n now: key, { kind, name, text, picture, foot }
   local function onCard(n)
     if n == 1 then
-      local ref = pick()
-      local g = ref and findGun(ref)
+      local ref, slot = pick()
+      local g = ref and (slot or 0) == 0 and findGun(ref)                 -- only the gun you start with stands on this card
       if g then return ref, { TITLE[g[2]] or (g.x and g[2]) or "BLACK OPS 3", g[3], g[4], g[1], "YOU START WITH THIS GUN" } end
       return
     end

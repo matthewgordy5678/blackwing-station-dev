@@ -1,6 +1,7 @@
 """bw_model_in.py on men made here out of tubes (every joint is known exactly): bone names of many programs, any pose, any direction, any size, files without
 a skeleton, loose pieces, bad files and bad zips. The linker is a stand-in (acts.exe is never started). Blender is only used by the tests called Files.
    py -3.12 -B -X utf8 test_bw_model_in.py            BW_TEST_MODEL_IN = the folder for what the tests write"""
+import tempfile
 import io, json, os, re, shutil, struct, sys, unittest, zipfile, zlib
 from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -217,6 +218,40 @@ class Names(unittest.TestCase):
                 s.assertEqual(back[real[got['head']][0]][0], 'head')
                 if fingers:
                     s.assertEqual({back[real[got['j_%s_%s_1' % (f, d)]][0]] for f in FING for d in SIDES}, {(f + '1', d) for f in FING for d in SIDES}, arms)
+
+
+class LoosePictures(unittest.TestCase):
+    def surface(s, name, **pic):
+        return {name: {'name': name, 'pic': pic}}
+
+    def near(s, *names):
+        return {n.lower(): 'x/' + n + '.png' for n in names}
+
+    def test_another_name_for_the_same_thing(s):
+        S = s.surface('NewBody'); notes = M.by_word(S, s.near('Body_Material_baseColor', 'Body_Material_normal', 'Body_Material_roughness', 'HeadMaterial_baseColor'))
+        s.assertEqual(S['NewBody']['pic'], {'a': 'x/Body_Material_baseColor.png', 'n': 'x/Body_Material_normal.png', 'g': 'x/Body_Material_roughness.png'}); s.assertEqual(len(notes), 1)
+
+    def test_no_guess(s):
+        for name, files in (('NewBody', ('Body_col', 'new_body_baseColor')), ('Default OBJ.001', ('Body_col',)), ('Material.005', ('Material_col',)), ('Body', ('Body_normal',))):
+            S = s.surface(name); s.assertEqual(M.by_word(S, s.near(*files)), []); s.assertEqual(S[name]['pic'], {})
+
+    def test_its_own_picture_stays(s):
+        S = s.surface('Body', a='own.png'); M.by_word(S, s.near('Body_col')); s.assertEqual(S['Body']['pic'], {'a': 'own.png'})
+
+    def test_numbered_sets_stay_apart(s):
+        S = s.surface('NewBody1'); M.by_word(S, s.near('Body1_baseColor', 'Body2_normal'))
+        s.assertEqual(S['NewBody1']['pic'], {'a': 'x/Body1_baseColor.png'})
+
+    def test_a_named_picture_is_checked_for_standing_on_its_head(s):
+        S = s.surface('NewBody'); M.by_word(S, s.near('Body_col')); s.assertTrue(S['NewBody']['guess'])
+
+    def test_two_different_pictures_of_one_name_are_not_guessed(s):
+        with tempfile.TemporaryDirectory() as d:
+            for folder, what in (('source', b'one'), ('textures', b'two')):
+                os.makedirs(os.path.join(d, folder))
+                with open(os.path.join(d, folder, 'Body_col.png'), 'wb') as f:
+                    f.write(what)
+            S = s.surface('Body'); s.assertEqual(M.by_word(S, M.loose(os.path.join(d, 'source', 'm.glb'))), []); s.assertEqual(S['Body']['pic'], {})
 
 
 class Bodies(Case):

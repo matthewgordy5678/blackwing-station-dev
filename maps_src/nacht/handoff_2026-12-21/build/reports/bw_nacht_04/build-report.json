@@ -1,0 +1,61 @@
+{
+  "target": "bo7-cod25-cl29269900",
+  "language": "english",
+  "name": "kmod_bw_nacht_04",
+  "assets": 325,
+  "zoneBytes": 125367460,
+  "zoneSha256": "6ccedf9bfaa0fb79895332acb5e8b3959e943f9c827a21deff1b30b1abf47b86",
+  "files": [
+    {
+      "name": "kmod_bw_nacht_04.ff",
+      "sha256": "bd5f7aea090eed14356ceb7798c949b3c9898e15d12b02b1f25819d833722d20",
+      "bytes": 125472996,
+      "streamHeaderSha256": "f7aa813f14d570c49325b146a5f123d1774192d2ccda509a176368ebcffcd82a"
+    },
+    {
+      "name": "jp_kmod_bw_nacht_04.ff",
+      "sha256": "1b5c76621e7af79de521b12176f437292e8d1938838d9081d2f516491f0e63ef",
+      "bytes": 33528,
+      "streamHeaderSha256": "d443b38d9ce8f2f935f0001b92847a04a0480b42e5340bf47631ade3ec53778b"
+    },
+    {
+      "name": "eng_kmod_bw_nacht_04.ff",
+      "sha256": "b2e8e274529d2b6a4825a14833c6c4d598662db4efee4a2b22d44958fe30a74f",
+      "bytes": 33528,
+      "streamHeaderSha256": "8f34fb2f155796935f2d82054ab0d24d895bfda5e289c35782b42c5c39fb7d0f"
+    },
+    {
+      "name": "ww_kmod_bw_nacht_04.ff",
+      "sha256": "03992cb15ac96f17c340e0b65814a54690080a7abf49d08c0f297db66a7c93fc",
+      "bytes": 33528,
+      "streamHeaderSha256": "0a6b92e6a33a1299277fb170af3e32da8fbc1bb9f7c1ca782882f6071551dde3"
+    },
+    {
+      "name": "srv_kmod_bw_nacht_04.ff",
+      "sha256": "b89c0135ed634bb5ee8b5a1e7bd0d0c0fc5840aa34eaff902308948527d9325a",
+      "bytes": 33528,
+      "streamHeaderSha256": "efd90e128b2b0b14826dfb425382af356ce2daca658f461258bb78878f322653"
+    }
+  ],
+  "capacities": [
+    0,
+    57246134,
+    96796566,
+    54963954,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    65536,
+    54469094,
+    0,
+    0,
+    0,
+    125663043
+  ],
+  "runtimeValidation": "required for changed projects",
+  "diagnostics": [],
+  "loaderIntegration": "Use mod.manifest.json with the generic runtime. Prepare a test installer before activation; no game files are modified by this build."
+}

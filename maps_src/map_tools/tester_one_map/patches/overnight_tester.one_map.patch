@@ -1,0 +1,118 @@
+--- a/tools_src/tools/overnight_tester.py
++++ b/tools_src/tools/overnight_tester.py
+@@ -49,7 +49,10 @@
+ LOBBY_FAIL = ("private party down", "party services not ready")
+ DEFAULTS = {"plan": "maps", "bundle": "", "maps": "", "minutes": 8.0, "match_timeout": 6.0, "hours": 9.0,
+             "shots_every": 60, "after": "off", "apply": False, "resume": True, "wait_free": 20.0,
+-            "wall_minutes": 12.0, "survival_rows": None}
++            "wall_minutes": 12.0, "survival_rows": None,
++            "install": "one"}       # 12-01 one map at a time: "one" (default) installs one pack per
++                                     # map (+1 script); "bundle" installs the whole bundle at once
++                                     # (the script gate may refuse it -- see tester_one_map.py)
+ MAP_OVERHEAD_MIN = 4.0       # install, launcher, stop, restore per map (on top of match_timeout + minutes)
+ 
+ 
+@@ -86,6 +89,8 @@
+             cfg[k] = v
+     if cfg["plan"] not in ("maps", "walls", "both"):
+         raise ValueError("plan must be maps, walls or both (got %r)" % cfg["plan"])
++    if cfg["install"] not in ("one", "bundle"):
++        raise ValueError("install must be one or bundle (got %r)" % cfg["install"])
+     if cfg["after"] not in ("off", "restore", "keep"):
+         raise ValueError("after must be off, restore or keep")
+     if isinstance(cfg["maps"], str):
+@@ -460,6 +465,24 @@
+     entries = map_entries(info, cfg)
+     root = os.path.join(bw_paths.logs(), "overnight", rep["run_id"])
+     done = {r["key"] for r in rep["maps"]}
++    one_map = cfg.get("install", "one") == "one"
++    if one_map:
++        import tester_one_map as TOM
++        # ONE MAP AT A TIME (12-01): the whole bundle must NOT be live when
++        # map 1 starts -- its parts count toward the 64-script cap and the
++        # preflight refuses the all-11 install. Park it (and every other
++        # import single) now; each map then installs only its own pack.
++        # `parked` is the list that WILL be parked: in a dry run nothing is
++        # removed, so the per-map gate and the preflight model the post-park
++        # state from this list instead of counting what is live now.
++        parked = TOM.import_live_dirs(bw_paths.kronos_mods())
++        log("%sone-map install: parking the whole bundle + other import packs "
++            "before map 1 (each map installs only its own pack, +1 script)" % ("[dry-run] " if dry_run else ""))
++        TOM.park_imports(bw_paths.kronos(), dry_run=dry_run, log=log)
++    else:
++        log("WARNING: install=bundle -- the WHOLE bundle installs at once "
++            "(all packs' scripts count toward the 64-script cap); the script "
++            "gate applies and may refuse it. One map at a time is the default.")
+     for i, e in enumerate(entries):
+         pre = "[dry-run] " if dry_run else ""
+         log("%s===== map %d/%d: %s (%s) on %s, %s row %s" % (pre, i + 1, len(entries), e["key"], e["title"],
+@@ -478,9 +501,33 @@
+             rep["maps"].append(map_row(e2, {}, parse_map_log("", e["key"])))
+             continue
+         out = os.path.join(root, e["key"])
+-        plan = TR.make_plan(bundle=bundle, key=e["key"], row=e["row"], mode=e["mode"], minutes=cfg["minutes"],
+-                            match_timeout=cfg["match_timeout"], shots_every=cfg["shots_every"], after=cfg["after"],
+-                            out=out)
++        if one_map:
++            # One-map plan: this pack's own project (single-pack install, +1
++            # script). The script gate runs BEFORE the runner: OVER = skip
++            # this map with the gate text in the report, never stop the run.
++            try:
++                plan = TOM.one_map_plan(os.path.dirname(info["_path"]), e["key"],
++                                        row=e["row"], mode=e["mode"], minutes=cfg["minutes"],
++                                        match_timeout=cfg["match_timeout"], shots_every=cfg["shots_every"],
++                                        after=cfg["after"], out=out)
++            except SystemExit as ex:
++                e2 = dict(e, skip="one-map install refused: %s" % ex)
++                log("  SKIP: %s" % e2["skip"])
++                rep["maps"].append(map_row(e2, {}, parse_map_log("", e["key"])))
++                continue
++            plan["park_first"] = parked
++            gate = TOM.slot_gate(bw_paths.kronos(), [plan["staging"]], exclude=parked,
++                                 log=lambda s: log("  " + s))
++            if gate["status"] == "OVER":
++                e2 = dict(e, skip="script gate: %d of 64 OVER THE CAP (%s) -- park a mod before testing %s" % (
++                    gate["total"], gate["source"], e["key"]))
++                log("  SKIP: %s" % e2["skip"])
++                rep["maps"].append(map_row(e2, {}, parse_map_log("", e["key"])))
++                continue
++        else:
++            plan = TR.make_plan(bundle=bundle, key=e["key"], row=e["row"], mode=e["mode"], minutes=cfg["minutes"],
++                                match_timeout=cfg["match_timeout"], shots_every=cfg["shots_every"], after=cfg["after"],
++                                out=out)
+         plan["final_shot"] = True
+         if dry_run:
+             res = TR.run(plan, dry_run=True, log=lambda s: log("    " + s))
+@@ -521,6 +568,15 @@
+         save_state(st)
+         write_report(rep)
+         log("  MAP %s: %s %s" % (e["key"], row["verdict"], "; ".join(row["issues"])))
++        if one_map:
++            # After the match the pack must be parked again (switch off /
++            # restore inside TR.run does it); anything left live would count
++            # toward the NEXT map's 64-script gate, so report it, don't hide it.
++            ok_left, left = TOM.verify_only_one_installed(bw_paths.kronos_mods(), None,
++                                                          log=lambda s: log("  " + s))
++            if not ok_left:
++                log("  WARNING: %s still live after %s (expected nothing installed)" % (
++                    ", ".join(left), e["key"]))
+ 
+ 
+ class _Stopped(Exception):
+@@ -776,13 +832,15 @@
+         if watching:
+             safety.end_watch()
+         if not dry_run:
+-            if cfg["after"] == "off" and not C.game_pids():
++            if cfg.get("install", "one") == "bundle" and cfg["after"] == "off" and not C.game_pids():
+                 try:
+                     import bo7_test_runner as TR
+                     rc, out = TR._call(TR._mi().bundle_switch, "on", bundle)
+                     log("end: bundle-switch on (every pack run 0): rc %s" % rc)
+                 except Exception as ex:  # noqa: BLE001
+                     log("end: bundle-switch on failed: %s" % ex)
++            elif cfg.get("install", "one") == "one":
++                log("end: one-map mode, nothing left installed (every map parked itself after its match)")
+             st["report"] = rep
+             st["finished"] = rep.get("finished", False)
+             save_state(st)

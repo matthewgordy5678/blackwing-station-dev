@@ -325,7 +325,7 @@ def bundles_out(groups, sources):
         return set()
     names = set(st.get("bundles_out", [])) | set(known)
     return {b for b in names if b in groups and not os.path.isfile(os.path.join(SCRIPTS, b + ".gsc"))
-            and all(s in was and sources[s][2] == "src" and sha_file(sources[s][1]) == was[s] for s in groups[b])}
+            and all(s in was and s in sources and sources[s][2] == "src" and sha_file(sources[s][1]) == was[s] for s in groups[b])}
 
 
 def plan(sources):

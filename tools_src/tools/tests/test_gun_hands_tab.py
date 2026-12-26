@@ -1,5 +1,6 @@
 """The tab "In the hands": py -3.12 -m unittest tools/tests/test_gun_hands_tab.py   (own small folder, no game file)"""
 import json, os, sys, tempfile, time, unittest
+from unittest.mock import Mock, patch
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import gun_hands_tab as T
 
@@ -20,13 +21,28 @@ class Tab(unittest.TestCase):
         self.assertEqual(r['ak74u']['faults'], [])
         self.assertEqual(len(r['kard']['faults']), 2)
         self.assertEqual(T.rows(self.w + '/not_there'), [])
+        r = T.rows(self.w + '/not_there', {'kard': 'kard'})          # a new PC: the weapon is there before its first picture
+        self.assertEqual([x['key'] for x in r], ['kard'])
+
+    def test_draw_retries_after_folder_error(self):
+        tab = Mock(busy=False, cur='kard', work=self.w + '/looks.json',
+                   data={'kard': {'name': 'Kard'}})
+        with patch.object(T.threading, 'Thread') as worker:
+            T.HandsTab.redraw(tab)
+            self.assertFalse(tab.busy)
+            tab.again.state.assert_not_called()
+            worker.assert_not_called()
+            self.assertIn('looks.json', tab.words.configure.call_args.kwargs['text'])
+            tab.work = self.w
+            T.HandsTab.redraw(tab)
+            worker.return_value.start.assert_called_once()
 
     def test_window(self):
         import tkinter as tk
         root = tk.Tk()
         root.geometry('1100x650')
         try:
-            t = T.HandsTab(root, self.w)
+            t = T.HandsTab(root, self.w, {})
             t.pack(fill='both', expand=True)
             root.update()
             self.assertEqual(len(t.tree.get_children()), 2)

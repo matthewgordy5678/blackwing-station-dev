@@ -47,6 +47,11 @@ def hold(hands,gun,move,f=0,mag=None,keep=(1,1)):
         g,pose=regrip('bowie',g); s=shift('bowie')/(1,G.WIDE,G.WIDE); return [(np.asarray(p,np.float32)+s.astype(np.float32),*r) for p,*r in hands7(None,pose,('ri',),points(keep[0]))+g],wh
     return _hold0(hands,gun,move,f,mag,keep)
 def on(): V.hold=hold
+LEFT={'sw_e11':(-6.,-.3,-1.2)}                                                    # inches the left hand moves (its BO3 hold is in front of the barrel)
+def left(k,P):
+    for n in P or ():
+        if k in LEFT and '_le' in n: P[n]=np.array(P[n],float); P[n][:3,3]+=LEFT[k]
+SPIKE=(-5.6,7.9,-4.3)                                                             # the left spike of the Ragnarok into the left hand, as the right one is in the right
 EMPTY=('mtl_player_icon','mtl_clan_tag')
 def folder(kind,k,out):
     """an own gun or a Toontown weapon -> <out>/<k>/ like the old one, its view.cast in BO7 hands (and a thing that got another size: gun.cast too)"""
@@ -66,7 +71,7 @@ def folder(kind,k,out):
     elif k in REGRIP:
         gun,pose=regrip(k,rd('gun.cast')); s=shift(k); (at_,R_),g_=REGRIP[k]; g0=rd('gun.cast')[0][0][0]; rg=lambda q:(R_@(np.asarray(q,float)-np.linalg.lstsq(R_,R_@g0-(gun[0][0][0]-at_),rcond=None)[0]))+at_; gun=[(p*w+s,*r) for p,*r in gun]; hs=[(p*w+s,*r) for p,*r in hands7(None,pose,('ri',))]; mz=np.asarray(rg(j['model']['muzzle']))*w+s; j['hold']['view_muzzle']=[round(float(x),1) for x in mz]; t=j['hold']['view'].split(); t[3:6]=[str(int(round(x))) for x in (mz[0],-mz[1],-mz[2])]; j['hold']['view']=' '.join(t)
     else:
-        P,_=G.pose(d+'/view.cast'); gun=[((p/w),*r) for p,*r in rd('view.cast') if not hand(r[3])]; gun,bad=clean(gun); note=' loose out: %d'%len(bad) if bad else ''; gun=[(p*w,*r) for p,*r in gun]; hs=[(p*w,*r) for p,*r in hands7(P)] if P else []
+        P,_=G.pose(d+'/view.cast'); left(k,P); gun=[((p/w),*r) for p,*r in rd('view.cast') if not hand(r[3])]; gun,bad=clean(gun); note=' loose out: %d'%len(bad) if bad else ''; gun=[(p+np.where(p[:,1:2]>0,SPIKE,0),*r) for p,*r in gun] if k=='hero_gravityspikes_melee' else gun; gun=[(p*w,*r) for p,*r in gun]; hs=[(p*w,*r) for p,*r in hands7(P)] if P else []
         import scope
         if k in scope.AXIS: gun=scope.open_(gun,*scope.AXIS[k]); json.dump(scope.AXIS[k][:2],open(d+'/scope.json','w')); note+=' scope open'
     tex=d+'/textures'; side=O.G.Side(A.AM); names={}

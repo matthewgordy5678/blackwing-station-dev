@@ -1,0 +1,20 @@
+--- a/tools_src/tools/map_import.py
++++ b/tools_src/tools/map_import.py
+@@ -5143,6 +5143,17 @@
+ 
+     def ok(x, y):
+         return all(abs(x - q[0]) > q[2] + 24 or abs(y - q[1]) > q[3] + 24 for q in near_r)
++    # 12-01 mustafar_start_move: a hand-set start_offset (e.g. the most-open
++    # start spot) survives rebuilds. build_pack overwrites start_offset with
++    # clear_start() every time, so without this the move is silently undone.
++    # An explicit offset that still validates (in a room, 24+ clear of every
++    # tile, same bar as below) is kept; an unset / invalid one falls through
++    # to the old behaviour.
++    so = (proj.get("import", {}) or {}).get("start_offset")
++    if so:
++        sx, sy = a3[0] + so[0], a3[1] + so[1]
++        if M.room_at(proj["rooms"], sx, sy) and ok(sx, sy) and ok(sx + 40, sy):
++            return (round(float(so[0]), 1), round(float(so[1]), 1))
+     if ok(a3[0], a3[1]) and ok(a3[0] + 40, a3[1]):
+         return (0.0, 0.0)
+     rid = M.room_at(proj["rooms"], a3[0], a3[1]) or M.nearest_room(proj["rooms"], a3[0], a3[1])

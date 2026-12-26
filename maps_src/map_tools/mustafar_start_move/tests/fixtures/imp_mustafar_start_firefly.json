@@ -1,0 +1,2417 @@
+{
+ "format": "blackwing_map_maker",
+ "version": 1,
+ "map": "imp_mustafar_start_zm_sat_firefly",
+ "title": "Mustafar start room on Ashes of the Damned",
+ "bo7map": "zm_sat_firefly",
+ "bo7_title": "Ashes of the Damned",
+ "builder": "import_pack",
+ "base_plan": null,
+ "made": "2026-11-30 05:33",
+ "saved": "2026-11-30 05:33",
+ "import": {
+  "source": "D:/zm_bo7_map_export/mustafar/whole_map/mustafar.obj",
+  "units": "in",
+  "up": "z",
+  "triangles": 302752,
+  "groups": 55,
+  "structure_groups": 43,
+  "prop_groups": 12,
+  "markers": "data/maps/imp_mustafar_m_machines_markers.json",
+  "floor_facing": "auto",
+  "floor_winding": "up",
+  "margin": 384.0,
+  "fence": true,
+  "room_cell": 1024.0,
+  "grid": 32.0,
+  "walkable_cells": 31301,
+  "start_level_cells": 12747,
+  "levels": [
+   {
+    "cells": 12747,
+    "zones": 7,
+    "why": "start",
+    "moved": false,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "cells": 4701,
+    "zones": 1,
+    "why": "assumed (no stairs found)",
+    "moved": true,
+    "offset": [
+     96.0,
+     -8800.0,
+     418.0
+    ]
+   },
+   {
+    "cells": 3916,
+    "zones": 2,
+    "why": "assumed (no stairs found)",
+    "moved": false,
+    "offset": [
+     0.0,
+     0.0,
+     454.0
+    ]
+   },
+   {
+    "cells": 1656,
+    "zones": 4,
+    "why": "assumed (no stairs found)",
+    "moved": true,
+    "offset": [
+     -1632.0,
+     -8704.0,
+     242.0
+    ]
+   },
+   {
+    "cells": 764,
+    "zones": 1,
+    "why": "assumed (no stairs found)",
+    "moved": false,
+    "offset": [
+     0.0,
+     0.0,
+     157.0
+    ]
+   },
+   {
+    "cells": 748,
+    "zones": 3,
+    "why": "assumed (no stairs found)",
+    "moved": false,
+    "offset": [
+     0.0,
+     0.0,
+     -118.0
+    ]
+   },
+   {
+    "cells": 698,
+    "zones": 1,
+    "why": "assumed (no stairs found)",
+    "moved": true,
+    "offset": [
+     1792.0,
+     -8704.0,
+     -119.0
+    ]
+   },
+   {
+    "cells": 641,
+    "zones": 2,
+    "why": "assumed (no stairs found)",
+    "moved": true,
+    "offset": [
+     5120.0,
+     -6784.0,
+     197.0
+    ]
+   },
+   {
+    "cells": 633,
+    "zones": 1,
+    "why": "assumed (no stairs found)",
+    "moved": true,
+    "offset": [
+     96.0,
+     -11296.0,
+     418.0
+    ]
+   },
+   {
+    "cells": 632,
+    "zones": 1,
+    "why": "assumed (no stairs found)",
+    "moved": false,
+    "offset": [
+     0.0,
+     0.0,
+     -937.0
+    ]
+   },
+   {
+    "cells": 521,
+    "zones": 1,
+    "why": "assumed (no stairs found)",
+    "moved": true,
+    "offset": [
+     -896.0,
+     -10016.0,
+     -124.0
+    ]
+   },
+   {
+    "cells": 517,
+    "zones": 1,
+    "why": "assumed (no stairs found)",
+    "moved": true,
+    "offset": [
+     1344.0,
+     -10912.0,
+     -897.0
+    ]
+   },
+   {
+    "cells": 494,
+    "zones": 1,
+    "why": "assumed (no stairs found)",
+    "moved": true,
+    "offset": [
+     4096.0,
+     -3584.0,
+     118.0
+    ]
+   },
+   {
+    "cells": 492,
+    "zones": 1,
+    "why": "assumed (no stairs found)",
+    "moved": true,
+    "offset": [
+     3264.0,
+     -11456.0,
+     -653.0
+    ]
+   },
+   {
+    "cells": 444,
+    "zones": 1,
+    "why": "assumed (no stairs found)",
+    "moved": true,
+    "offset": [
+     -4352.0,
+     -12416.0,
+     -653.0
+    ]
+   },
+   {
+    "cells": 427,
+    "zones": 1,
+    "why": "assumed (no stairs found)",
+    "moved": false,
+    "offset": [
+     0.0,
+     0.0,
+     246.0
+    ]
+   },
+   {
+    "cells": 346,
+    "zones": 1,
+    "why": "assumed (no stairs found)",
+    "moved": false,
+    "offset": [
+     0.0,
+     0.0,
+     -123.0
+    ]
+   },
+   {
+    "cells": 333,
+    "zones": 1,
+    "why": "assumed (no stairs found)",
+    "moved": true,
+    "offset": [
+     -2400.0,
+     -13248.0,
+     88.0
+    ]
+   },
+   {
+    "cells": 322,
+    "zones": 1,
+    "why": "assumed (no stairs found)",
+    "moved": true,
+    "offset": [
+     -2848.0,
+     -13280.0,
+     326.0
+    ]
+   },
+   {
+    "cells": 269,
+    "zones": 1,
+    "why": "assumed (no stairs found)",
+    "moved": false,
+    "offset": [
+     0.0,
+     0.0,
+     72.0
+    ]
+   }
+  ],
+  "skipped_levels": 96,
+  "named_doors": 14,
+  "area": [
+   -3264,
+   -5184,
+   6016,
+   4288
+  ],
+  "source_asset_manifest": {
+   "format": "blackwing_source_asset_manifest",
+   "version": 1,
+   "paths_relative_to": "directory_of_import.source",
+   "runtime": "reference_only_not_loaded_by_bo7",
+   "note": "Source files are recorded for conversion and review. The current BO7 import pack does not load source meshes, materials, or textures.",
+   "assets": [
+    {
+     "path": "imp_mustafar_m_machines_markers.json",
+     "kinds": [
+      "marker_metadata"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 6657,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "mustafar.mtl",
+     "kinds": [
+      "material_library"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 11094,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "mustafar.obj",
+     "kinds": [
+      "source_mesh"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 72521057,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/0000000C1E141770.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 1626304,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_bldg_control010_details_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 4957896,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_bldg_control011_floor_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 5348568,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_bldg_control01_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 5838487,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_bldg_control02_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 4234718,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_bldg_control03_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 4941360,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_bldg_control04_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 4153168,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_bldg_control06_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 4270719,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_bldg_control07_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 3828066,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_bldg_control08_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 4315753,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_bldg_control09_tile_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 4337839,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_bldg_control13_floor_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 1919975,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_bldg_control14_pipes_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 4632955,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_bldg_control15_grill_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 4310874,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_bldg_grate_1_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 5050090,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_bldg_hall_1_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 5416513,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_bldg_hall_2_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 5593436,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_bldg_hall_3_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 5095076,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_bldg_lavawalk_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 4768680,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_main_1_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 5772413,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_main_1_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 12646790,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_main_2_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 9139392,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_main_3_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 1785318,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_mus_mus1_prop_console_fx_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 215,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_chalk_ar_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 17927,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_chalk_pistol_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 20986,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_chalk_shotgun_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 13368,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_chalk_smg_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 19606,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_door_blast_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 1749895,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_door_blast_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_01_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 186534,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_01_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_02_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 1082183,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_02_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_03_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 1139370,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_03_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_04_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 992132,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_04_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_05_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 2361057,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_05_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_06_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 2361057,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_06_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_07_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 1388857,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_07_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_08_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 813987,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_08_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_09_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 44314,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_09_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_10_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 1388857,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_10_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_11_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 813987,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_11_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_12_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 1139370,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_12_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_13_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 370709,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_13_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_14_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 370709,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_14_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_15_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 186534,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_15_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_16_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 370709,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_16_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_17_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 992132,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_17_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_18_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 186534,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_floor_18_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_ship_laat_1_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 2884585,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_ship_laat_2_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 749211,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_ship_laat_3_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 5573607,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_ship_laat_4_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 20971465,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_ship_laat_5_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 4315119,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_ship_laat_6_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 14282384,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_ship_laat_7_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 12600726,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_01_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 1776683,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_01_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_02_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 1303414,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_02_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_03_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 1727649,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_03_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_04_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 2146027,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_04_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_05_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 1283062,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_05_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_07_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 1740200,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_07_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_08_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 1776683,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_08_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_09_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 1776683,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_09_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_10_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 1415050,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_10_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_11_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 1262661,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_11_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_12_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 1283062,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_12_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_13_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 998074,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_13_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_14_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 998074,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_14_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_15_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 2057262,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_15_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_16_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 840408,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_16_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_17_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 782797,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_17_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_18_c.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 1283062,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "textures/zm_outbreak_wall_18_n.png",
+     "kinds": [
+      "texture"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 204,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    }
+   ],
+   "summary": {
+    "files_found": 110,
+    "files_missing": 0,
+    "external_references": 0,
+    "embedded_assets": 0
+   }
+  },
+  "props_dropped_off_levels": 22,
+  "seconds": 53.9,
+  "level_fit": {
+   "before": 0.1418,
+   "after": 0.5156,
+   "dead_before": 0.0,
+   "dead_after": 0.0,
+   "reanchor": {
+    "before": [
+     53184.0,
+     -32116.0,
+     -134.0
+    ],
+    "after": [
+     78400.0,
+     -32244.0,
+     -112.0
+    ],
+    "level0": 0.379,
+    "start_room_bucket": 0.9
+   },
+   "levels": [
+    [
+     2,
+     411,
+     0.0,
+     0.8,
+     "moved -27008 -2688 -22"
+    ],
+    [
+     1,
+     341,
+     0.0,
+     0.584,
+     "moved -18816 3200 -22"
+    ],
+    [
+     3,
+     207,
+     0.0,
+     0.797,
+     "moved -4096 2688 0"
+    ],
+    [
+     8,
+     95,
+     0.0,
+     0.189,
+     "moved -18432 9344 -6"
+    ],
+    [
+     4,
+     62,
+     0.0,
+     0.71,
+     "moved -22400 -7808 -6"
+    ],
+    [
+     7,
+     54,
+     0.0,
+     1.0,
+     "moved -30848 2176 -6"
+    ],
+    [
+     6,
+     48,
+     0.0,
+     1.0,
+     "moved -28416 5376 -6"
+    ],
+    [
+     5,
+     45,
+     0.0,
+     0.822,
+     "moved -3584 -768 -16"
+    ],
+    [
+     9,
+     45,
+     0.0,
+     0.689,
+     "moved -27520 -4992 -6"
+    ],
+    [
+     11,
+     30,
+     0.0,
+     0.0,
+     "kept"
+    ],
+    [
+     12,
+     28,
+     0.0,
+     0.571,
+     "moved -23936 6528 -6"
+    ],
+    [
+     10,
+     27,
+     0.0,
+     0.37,
+     "moved -24960 3072 26"
+    ],
+    [
+     19,
+     26,
+     0.0,
+     0.0,
+     "moved -384 384 0 (off navmesh: no clear navmesh spot left)"
+    ],
+    [
+     18,
+     25,
+     0.0,
+     0.08,
+     "moved -21760 10880 -4"
+    ],
+    [
+     13,
+     24,
+     0.0,
+     0.0,
+     "kept"
+    ],
+    [
+     14,
+     24,
+     0.0,
+     0.0,
+     "kept"
+    ],
+    [
+     15,
+     24,
+     0.0,
+     0.0,
+     "moved -640 -512 0 (off navmesh: no clear navmesh spot left)"
+    ],
+    [
+     16,
+     24,
+     0.0,
+     0.0,
+     "kept"
+    ],
+    [
+     17,
+     18,
+     0.0,
+     0.0,
+     "kept"
+    ]
+   ]
+  },
+  "startroom": {
+   "from": "imp_mustafar_m_lf",
+   "rooms": [
+    "r09",
+    "r05"
+   ],
+   "sealed_doors": [],
+   "fences": 5,
+   "tile_cap": 181,
+   "tiles": 163,
+   "skipped_over_cap": [
+    "r04",
+    "r06",
+    "r08",
+    "r10"
+   ],
+   "dropped_unreached": [],
+   "spawns_in_walls_removed": [],
+   "zones": {
+    "zone_l0_z1": 0
+   }
+  }
+ },
+ "anchor_bo3": [
+  -944.0,
+  -3504.0,
+  118.0
+ ],
+ "anchor_bo7": [
+  24399.0,
+  283.0,
+  358.0
+ ],
+ "yaw": 0,
+ "anchor_note": "startroom 2026-11-30 05:33: host start 24918 384 412, anchor 529 away; 96% of floor on host navmesh (start room 94%), no dead-zone floor",
+ "budget": {
+  "cap": 820,
+  "base": 504,
+  "visible": 0,
+  "radius": 600,
+  "layers": "props"
+ },
+ "asset_overrides": {},
+ "rooms": [
+  {
+   "id": "r05",
+   "name": "Level 0 zone 2",
+   "zone": "zone_l0_z1",
+   "level": 0,
+   "bounds": {
+    "x0": -1824.0,
+    "y0": -4096.0,
+    "x1": -1024.0,
+    "y1": -3072.0,
+    "floor_z": 118.0,
+    "ceiling_z": 392.0
+   }
+  },
+  {
+   "id": "r09",
+   "name": "Level 0 zone 2",
+   "zone": "zone_l0_z1",
+   "level": 0,
+   "bounds": {
+    "x0": -1024.0,
+    "y0": -4096.0,
+    "x1": 0.0,
+    "y1": -3072.0,
+    "floor_z": 118.0,
+    "ceiling_z": 392.0
+   }
+  }
+ ],
+ "walls": [
+  {
+   "id": "iw35",
+   "room": "r05",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1616.0,
+    -3344.0,
+    162.0
+   ],
+   "half": [
+    48.0,
+    48.0,
+    52.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    214.0
+   ],
+   "src": "imported",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 160.0
+  },
+  {
+   "id": "iw36",
+   "room": "r05",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1616.0,
+    -3184.0,
+    162.0
+   ],
+   "half": [
+    48.0,
+    48.0,
+    52.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    214.0
+   ],
+   "src": "imported",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 160.0
+  },
+  {
+   "id": "iw37",
+   "room": "r05",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1616.0,
+    -3344.0,
+    162.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    52.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    214.0
+   ],
+   "src": "imported",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw38",
+   "room": "r05",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1616.0,
+    -3184.0,
+    162.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    52.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    214.0
+   ],
+   "src": "imported",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw39",
+   "room": "r05",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1616.0,
+    -3344.0,
+    162.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    52.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    214.0
+   ],
+   "src": "imported",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw40",
+   "room": "r05",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1616.0,
+    -3184.0,
+    162.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    52.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    214.0
+   ],
+   "src": "imported",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw41",
+   "room": "r05",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1648.0,
+    -3264.0,
+    162.0
+   ],
+   "half": [
+    48.0,
+    64.0,
+    52.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    214.0
+   ],
+   "src": "imported",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 64.0
+  },
+  {
+   "id": "iw42",
+   "room": "r05",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1584.0,
+    -3264.0,
+    162.0
+   ],
+   "half": [
+    48.0,
+    64.0,
+    52.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    214.0
+   ],
+   "src": "imported",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 64.0
+  },
+  {
+   "id": "iw480",
+   "room": "r09",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -16.0,
+    -3968.0,
+    237.6662
+   ],
+   "half": [
+    16.0,
+    32.0,
+    127.6662
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    365.3324
+   ],
+   "src": "imported",
+   "kind": "imported"
+  },
+  {
+   "id": "iw481",
+   "room": "r09",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -16.0,
+    -3840.0,
+    242.0
+   ],
+   "half": [
+    16.0,
+    64.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    374.0
+   ],
+   "src": "imported",
+   "kind": "imported"
+  },
+  {
+   "id": "iw484",
+   "room": "r09",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -192.0,
+    -3872.0,
+    229.303925
+   ],
+   "half": [
+    32.0,
+    64.0,
+    119.30392499999999
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    348.60785
+   ],
+   "src": "imported",
+   "kind": "imported"
+  },
+  {
+   "id": "iw485",
+   "room": "r09",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -112.0,
+    -3888.0,
+    240.4567
+   ],
+   "half": [
+    16.0,
+    16.0,
+    130.4567
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    370.9134
+   ],
+   "src": "imported",
+   "kind": "imported"
+  },
+  {
+   "id": "iw486",
+   "room": "r09",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -80.0,
+    -3824.0,
+    242.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    374.0
+   ],
+   "src": "imported",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 32.0
+  },
+  {
+   "id": "iw487",
+   "room": "r09",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -80.0,
+    -3824.0,
+    242.0
+   ],
+   "half": [
+    48.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    374.0
+   ],
+   "src": "imported",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw488",
+   "room": "r09",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -80.0,
+    -3824.0,
+    242.0
+   ],
+   "half": [
+    48.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    374.0
+   ],
+   "src": "imported",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw489",
+   "room": "r09",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -208.0,
+    -3792.0,
+    166.377925
+   ],
+   "half": [
+    16.0,
+    16.0,
+    56.377925000000005
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    222.75585
+   ],
+   "src": "imported",
+   "kind": "imported"
+  },
+  {
+   "id": "iw516",
+   "room": "r05",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1872.0,
+    -4112.0,
+    250.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    118.0,
+    382.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw517",
+   "room": "r05",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1840.0,
+    -2992.0,
+    248.0
+   ],
+   "half": [
+    48.0,
+    80.0,
+    134.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    114.0,
+    382.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 256.0,
+   "clipped": true
+  },
+  {
+   "id": "iw528",
+   "room": "r05",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1872.0,
+    -4064.0,
+    246.0
+   ],
+   "half": [
+    48.0,
+    32.0,
+    136.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    382.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw529",
+   "room": "r05",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1840.0,
+    -3552.0,
+    246.0
+   ],
+   "half": [
+    48.0,
+    480.0,
+    136.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    382.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "sr_fence1",
+   "room": "r05",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1424.0,
+    -4144.0,
+    242.0
+   ],
+   "half": [
+    400.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    374.0
+   ],
+   "src": "startroom",
+   "kind": "fence",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "sr_fence2",
+   "room": "r05",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1408.0,
+    -3024.0,
+    242.0
+   ],
+   "half": [
+    384.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    374.0
+   ],
+   "src": "startroom",
+   "kind": "fence",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "sr_fence3",
+   "room": "r09",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -512.0,
+    -4144.0,
+    242.0
+   ],
+   "half": [
+    512.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    374.0
+   ],
+   "src": "startroom",
+   "kind": "fence",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "sr_fence4",
+   "room": "r09",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -512.0,
+    -3024.0,
+    242.0
+   ],
+   "half": [
+    512.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    374.0
+   ],
+   "src": "startroom",
+   "kind": "fence",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "sr_fence5",
+   "room": "r09",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    48.0,
+    -3584.0,
+    242.0
+   ],
+   "half": [
+    48.0,
+    512.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    110.0,
+    374.0
+   ],
+   "src": "startroom",
+   "kind": "fence",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 0.0
+  }
+ ],
+ "doors": [],
+ "pads": [],
+ "buys": [
+  {
+   "id": "buy8",
+   "kind": "mystery box",
+   "what": "",
+   "price": 950,
+   "pos": [
+    -640.0,
+    -3748.0,
+    118.0
+   ],
+   "yaw": 0.0,
+   "room": "r09",
+   "bo7_model": "",
+   "from": "box_hangar"
+  }
+ ],
+ "perks": [
+  {
+   "id": "perk6",
+   "perk": "arc_discharge",
+   "name": "Arc Discharge",
+   "pos": [
+    -1088.0,
+    -3264.0,
+    118.0
+   ],
+   "yaw": 0.0,
+   "room": "r05",
+   "bo7_model": "",
+   "from": "perk_hangar"
+  },
+  {
+   "id": "perk7",
+   "perk": "stasis_web",
+   "name": "Stasis Web",
+   "pos": [
+    -832.0,
+    -3264.0,
+    118.0
+   ],
+   "yaw": 0.0,
+   "room": "r09",
+   "bo7_model": "",
+   "from": "perk_hangar"
+  },
+  {
+   "id": "perk8",
+   "perk": "requisition_lottery",
+   "name": "Requisition Lottery",
+   "pos": [
+    -448.0,
+    -3264.0,
+    118.0
+   ],
+   "yaw": 0.0,
+   "room": "r09",
+   "bo7_model": "",
+   "from": "perk_hangar"
+  },
+  {
+   "id": "perk9",
+   "perk": "blast_dampener",
+   "name": "Blast Dampener",
+   "pos": [
+    -192.0,
+    -3264.0,
+    118.0
+   ],
+   "yaw": 0.0,
+   "room": "r09",
+   "bo7_model": "",
+   "from": "perk_hangar"
+  }
+ ],
+ "zombie_spawns": [
+  {
+   "id": "zs11",
+   "pos": [
+    -1776.0,
+    -4080.0,
+    126.0
+   ],
+   "room": "r05",
+   "kind": "auto"
+  },
+  {
+   "id": "zs12",
+   "pos": [
+    -1424.0,
+    -3728.0,
+    118.0
+   ],
+   "room": "r05",
+   "kind": "auto"
+  },
+  {
+   "id": "zs19",
+   "pos": [
+    -16.0,
+    -4080.0,
+    126.0
+   ],
+   "room": "r09",
+   "kind": "auto"
+  },
+  {
+   "id": "zs20",
+   "pos": [
+    -528.0,
+    -3824.0,
+    118.0
+   ],
+   "room": "r09",
+   "kind": "auto"
+  }
+ ],
+ "player_spawns": [
+  {
+   "id": "ps1",
+   "pos": [
+    -944.0,
+    -3504.0,
+    126.0
+   ],
+   "yaw": 0.0,
+   "room": "r09"
+  }
+ ],
+ "props": [],
+ "log": [
+  "2026-11-30 05:33 start room cut from imp_mustafar_m_lf by tools/startroom/make_startroom.py"
+ ]
+}

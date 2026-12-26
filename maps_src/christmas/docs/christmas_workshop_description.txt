@@ -1,0 +1,25 @@
+[h1]Yuletide of the Dead[/h1]
+Christmas Eve in the snowed-in village of Brindlemere. The market square is lit, the fir is up, and the gingerbread has come back to life. Hold the square.
+Up to 18 players (pick PLAYERS 12-18 in our main menu mod), and computer teammates can fill the empty slots.
+
+[h1]First version: one room[/h1]
+This first release is the [b]Market Square[/b] alone: one open snowy square, 2048 by 2048 units, with zombies rising all over it. More of the village (the Guild Hall, the Bakery, the Chapel, the Frozen Mere and the Toy Factory) will open in later updates.
+
+[h1]Gingerbread zombies[/h1]
+Every round zombie is a gingerbread man: a baked cookie body, icing eyes and smile, gumdrop buttons, a red ribbon and a sprig of holly. Some of them have been bitten.
+
+[h1]In the square[/h1]
+[list]
+[*][b]Wall guns[/b]: PPSh-41 drum, RK5, Kuda, KRM-262, Sheiva, KN-44 and VMP.
+[*][b]Mystery box[/b]: the [b]Yule Hamper[/b].
+[*][b]Pack-a-Punch[/b] in the square.
+[*][b]Perks[/b] with Yule names (Hot Cocoa, Wassail Bowl, Sleigh Spark, Starlight Aim and more).
+[*][b]Yule Shield[/b]: find the Sled Planks, the Iron Wreath and the Wool Straps and build it at the Sledwright's Bench or the Baker's Oven.
+[*][b]The North Star[/b]: a wonder weapon you build from the Music Box Cylinder, the Nutcracker Mainspring and the Toy Train Dynamo at the Tinker's Bench.
+[*]A lantern defibrillator from the Lantern Frame, the Glass Chimney and the Tallow Wick.
+[/list]
+The main quest, the Yule Cat and the rest of the village come with the later rooms.
+
+[h1]Made for this map[/h1]
+The gingerbread zombie, the map's layout and its pictures were made for this project from simple shapes. No outside models.
+Workshop page and map: Blackwing.

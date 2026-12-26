@@ -29,12 +29,14 @@ if HERE not in sys.path:
 
 import bo3_map_light as M  # noqa: E402
 import bo3_own_map as O  # noqa: E402
+import bw_paths  # noqa: E402
+import bw_put_in_game  # noqa: E402
 
-LIVE_LUA = "H:/BO7 Kronos/cod25/kronos/mods/blackwing_own_maps/lua/blackwing_own_minimap_post.lua"
-LIVE_IMG = "H:/BO7 Kronos/cod25/kronos/mods/blackwing_own_maps/images"
-LIVE_GSC = "H:/BO7 Kronos/cod25/kronos/mods/blackwing_own_maps/scripts/zm_blackwing_own_maps.gsc"
+LIVE = os.path.join(bw_paths.kronos_mods(), "blackwing_own_maps")
+LIVE_LUA = os.path.join(LIVE, "lua", "blackwing_own_minimap_post.lua")
+LIVE_IMG = os.path.join(LIVE, "images")
+LIVE_GSC = os.path.join(LIVE, "scripts", "zm_blackwing_own_maps.gsc")
 DEFAULT_OUT = os.path.join(REPO, "staged", "minimap_upgrade_all_1225")
-BACKUP_DIR = "I:/Blackwing_Backups/minimap_upgrade_all_1225"
 
 ALL_TARGETS = [
     "zm_prototype",
@@ -227,7 +229,7 @@ def extract_markers(map_id):
     return doors, items
 
 
-def render_one(map_id, sheet, out_dir):
+def render_one(map_id, sheet, out_dir, theme=None):
     if map_id == "zm_ttcc_ttc":
         print("SKIP zm_ttcc_ttc (Toontown minimap preserved untouched)")
         return None
@@ -235,7 +237,7 @@ def render_one(map_id, sheet, out_dir):
     if not glb or not os.path.isfile(glb):
         raise RuntimeError(f"GLB not found for {map_id}")
     cfg = MAP_CFG.get(map_id, {"theme": "bo7", "z_lo": -200.0, "z_hi": 350.0})
-    pal = PALETTES[cfg["theme"]]
+    pal = PALETTES[theme or cfg["theme"]]
     px, x0, y1, s = sheet["px"], sheet["x0"], sheet["y1"], sheet["s"]
 
     t0 = time.time()
@@ -309,13 +311,21 @@ def render_one(map_id, sheet, out_dir):
     os.makedirs(out_dir, exist_ok=True)
     out_png = os.path.join(out_dir, f"{sheet['img']}.png")
     im.convert("RGB").save(out_png)
-    print(f"OK {map_id:25s} ({cfg['theme']:8s}, {px}px) tris={len(ft):6d} doors={len(doors):2d} items={len(items):3d} ({time.time() - t0:.1f}s) -> {out_png}", flush=True)
+    print(f"OK {map_id:25s} ({theme or cfg['theme']:8s}, {px}px) tris={len(ft):6d} doors={len(doors):2d} items={len(items):3d} ({time.time() - t0:.1f}s) -> {out_png}", flush=True)
     return out_png
 
 
-def game_open():
-    t = subprocess.run(["tasklist"], capture_output=True).stdout.lower()
-    return b"cod25" in t or b"kronoslauncher" in t
+@bw_put_in_game.guard("Minimap Maker", "bool")
+def put_in(built, log=print):
+    """all pictures or none: a copy that fails puts the others back, and the write can be undone (bw_put_in_game)"""
+    os.makedirs(LIVE_IMG, exist_ok=True)
+    for _m, src in built:
+        dst = os.path.join(LIVE_IMG, os.path.basename(src))
+        shutil.copyfile(src, dst)
+        with open(dst, "rb") as f:
+            h = hashlib.sha256(f.read()).hexdigest()[:8]
+        log(f"INSTALLED {os.path.basename(dst)} ({h}) -> {dst}")
+    return True
 
 
 def main():
@@ -323,34 +333,40 @@ def main():
     ap.add_argument("maps", nargs="*")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--out", default=DEFAULT_OUT)
-    ap.add_argument("--install", action="store_true", help="Copy rendered PNGs to live blackwing_own_maps/images (only if BO7 closed, with backup)")
+    ap.add_argument("--install", action="store_true", help="Copy rendered PNGs to live blackwing_own_maps/images (only if BO7 and the launcher are closed; all or none, can be undone)")
+    ap.add_argument("--theme", choices=["auto", *PALETTES], default="auto", help="colours of the picture; auto = the ones of the map")
     args = ap.parse_args()
 
-    packs = read_live_packs()
+    if not os.path.isfile(LIVE_LUA):
+        print("The own maps are not in this Kronos:", LIVE_LUA)
+        return 1
+    packs, bad = read_live_packs(), 0
     want = ALL_TARGETS if args.all or not args.maps else args.maps
     built = []
     for m in want:
         if m not in packs:
             print(f"SKIP {m}: not in live PACKS")
+            bad = 1
             continue
-        p = render_one(m, packs[m], args.out)
+        try:                                                    # a map from somebody else can hold anything: it must not stop the others
+            p = render_one(m, packs[m], args.out, None if args.theme == "auto" else args.theme)
+        except Exception as e:  # noqa: BLE001
+            print(f"SKIP {m}: its files can not be read ({type(e).__name__}: {e})")
+            bad = 1
+            continue
         if p:
             built.append((m, p))
 
     if args.install and built:
-        if game_open():
-            print("INSTALL SKIPPED: BO7 or KronosLauncher is open. Files remain staged in", args.out)
-            return 0
-        os.makedirs(BACKUP_DIR, exist_ok=True)
-        for m, src in built:
-            dst = os.path.join(LIVE_IMG, os.path.basename(src))
-            bk = os.path.join(BACKUP_DIR, os.path.basename(src))
-            if os.path.isfile(dst) and not os.path.isfile(bk):
-                shutil.copyfile(dst, bk)
-            shutil.copyfile(src, dst)
-            h = hashlib.sha256(open(dst, "rb").read()).hexdigest()[:8]
-            print(f"INSTALLED {os.path.basename(dst)} ({h}) -> {dst}", flush=True)
-    return 0
+        try:
+            done = put_in(built)
+        except OSError as e:
+            print(f"NOT INSTALLED: {e}")
+            done = False
+        if not done:
+            print("The pictures stay staged in", args.out)
+            return 1
+    return bad
 
 
 if __name__ == "__main__":

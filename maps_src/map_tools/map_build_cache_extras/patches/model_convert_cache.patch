@@ -1,0 +1,123 @@
+--- a/tools_src/tools/model_convert.py
++++ b/tools_src/tools/model_convert.py
+@@ -623,6 +623,66 @@
+             "uv_problems": sum(1 for s in lod_rows[0]["surfaces"] if not s["uv_check"]["ok"])}
+ 
+ 
++# --- incremental build cache (map_build_cache.py, 2026-12-01) ------------
++# Helpers for the per-room cache in convert() below. A room is skipped
++# only when its fingerprint matches AND every recorded output still
++# exists and hashes OK (map_build_cache verifies, never trusts blindly).
++# The summary row for a skipped room is rebuilt from its cached
++# mesh.json / material.json / collision.json -- no convert_room call.
++
++def _room_output_paths(out_root, rid):
++    """All files convert_room wrote for one room (room dir + its textures)."""
++    paths = []
++    room_dir = os.path.join(out_root, rid)
++    if os.path.isdir(room_dir):
++        for dp, _dn, fs in os.walk(room_dir):
++            paths.extend(os.path.join(dp, fn) for fn in sorted(fs))
++    try:
++        mat = json.load(open(os.path.join(room_dir, "material.json"), encoding="utf-8"))
++    except (OSError, ValueError):
++        mat = {}
++    rels = []
++    for m in mat.get("materials", []):
++        for slot in ("colour", "nog"):
++            tex = (m.get("textures") or {}).get(slot) or {}
++            rels.extend(tex.get(k) for k in ("png", "dds") if tex.get(k))
++        for slot in (m.get("extra_slots") or {}).values():
++            if isinstance(slot, dict):
++                rels.extend(slot.get(k) for k in ("png", "dds") if slot.get(k))
++    for rel in rels:
++        p = os.path.join(out_root, rel)
++        if os.path.isfile(p) and p not in paths:
++            paths.append(p)
++    return paths
++
++
++def _cached_room_row(out_root, room):
++    """Rebuild convert_room's summary row from cached room files.
++
++    Returns None when any cached file is missing/unreadable (the caller
++    must then rebuild the room instead of trusting the cache).
++    """
++    rid = room["room"]
++    room_dir = os.path.join(out_root, rid)
++    try:
++        mesh = json.load(open(os.path.join(room_dir, "mesh.json"), encoding="utf-8"))
++        mat = json.load(open(os.path.join(room_dir, "material.json"), encoding="utf-8"))
++        col = json.load(open(os.path.join(room_dir, "collision.json"), encoding="utf-8"))
++    except (OSError, ValueError):
++        return None
++    lod_rows = mesh.get("lods") or []
++    if not lod_rows:
++        return None
++    uv_problems = sum(1 for s in lod_rows[0].get("surfaces", [])
++                      if not (s.get("uv_check") or {}).get("ok", True))
++    return {"model": mesh.get("name", "bw_%s" % rid), "room": rid,
++            "lods": [(r.get("tris", 0), r.get("verts", 0)) for r in lod_rows],
++            "surfaces": len(lod_rows[0].get("surfaces", [])),
++            "materials": len(mat.get("materials", [])),
++            "collision_boxes": len(col.get("data", [])),
++            "uv_problems": uv_problems}
++
++
+ def convert(bundle, rooms=None, lods=None, max_tex=2048, dds=True, cast=True, out=None, log=print):
+     if bundle.lower().endswith(".json"):
+         bundle = os.path.dirname(bundle)
+@@ -633,16 +693,53 @@
+     _TEX_DONE.clear()
+     _BC7_JOBS.clear()
+     t0 = time.time()
++    # --- incremental build cache (map_build_cache.py, 2026-12-01) --------
++    # Skips rooms whose room fingerprint + cached outputs verify OK.
++    # A missing map_build_cache.py (or any cache error) disables the
++    # cache; the build always proceeds. Requires map_build_cache.py
++    # next to model_convert.py (same tools dir).
++    try:
++        import map_build_cache as _MBC
++        _cache = _MBC.CacheManifest(_MBC.manifest_path_for(out))
++        _versions = _MBC.default_tool_versions([os.path.abspath(__file__)])
++    except Exception as _cache_err:  # noqa: BLE001 - cache must never break a build
++        _cache = None
++        log("room cache disabled (%s)" % _cache_err)
+     rows = []
+     for room in man["rooms"]:
+         if rooms and room["room"] not in rooms:
+             continue
++        _rkey = _rfp = None
++        _rhit = False
++        _rwhy = "cache disabled"
++        if _cache is not None:
++            try:
++                _rkey = "%s:%s" % (man.get("project", os.path.basename(os.path.normpath(bundle))),
++                                   room["room"])
++                _rfp = _MBC.fingerprint_room(
++                    room, os.path.join(bundle, room["mesh"]["file"]), _versions)
++                _rhit, _rwhy, _rent = _cache.check_room(_rkey, _rfp)
++            except (OSError, ValueError, KeyError) as _exc:
++                _rhit, _rwhy = False, "fingerprint failed (%s)" % _exc
++            if _rhit:
++                r = _cached_room_row(out, room)
++                if r is not None:
++                    rows.append(r)
++                    log("  %-22s SKIPPED (unchanged, cached outputs verified)" % r["room"])
++                    continue
++                _rhit, _rwhy = False, "cached room files unreadable"
++        if _cache is not None and not _rhit:
++            log("  %-22s REBUILT (%s)" % (room["room"], _rwhy))
+         r = convert_room(bundle, room, out, lods, max_tex, dds, cast, log)
+         if r:
+             rows.append(r)
++            if _cache is not None and _rfp is not None:
++                _cache.record_room(_rkey, _rfp, _room_output_paths(out, room["room"]))
+             log("  %-22s LOD tris %s  surfaces %d  materials %d  collision boxes %d%s" % (
+                 r["room"], "/".join(str(t) for t, _v in r["lods"]), r["surfaces"], r["materials"], r["collision_boxes"],
+                 "  UV problems %d" % r["uv_problems"] if r["uv_problems"] else ""))
++    if _cache is not None:
++        _cache.save()
+     size = sum(os.path.getsize(os.path.join(dp, fn)) for dp, _d, fs in os.walk(out) for fn in fs)
+     tot = [sum(r["lods"][i][0] for r in rows) for i in range(len(lods))]
+     idx = {"format": "bw_model_index", "version": 1, "made": time.strftime("%Y-%m-%d %H:%M"), "bundle": bundle,

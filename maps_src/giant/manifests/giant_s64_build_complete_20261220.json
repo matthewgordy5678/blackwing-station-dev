@@ -1,0 +1,337 @@
+{
+  "packs": 47,
+  "rows": [
+    {
+      "bytes": 13486292,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_01\\build\\register\\fastfiles\\kmod_bw_giant_s64_p01.ff",
+      "names_registered": 64,
+      "pack": "pack_01",
+      "sha256": "21dbeb5440cccee8d122497d4f901a9070cf7ff8bec95c2443d5588f4dae4aa5"
+    },
+    {
+      "bytes": 6559988,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_02\\build\\register\\fastfiles\\kmod_bw_giant_s64_p02.ff",
+      "names_registered": 64,
+      "pack": "pack_02",
+      "sha256": "2eb261cd1cfeffbbc670ff59fcb07e43b7f9931aab742b715f6f3405041feb03"
+    },
+    {
+      "bytes": 8872948,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_03\\build\\register\\fastfiles\\kmod_bw_giant_s64_p03.ff",
+      "names_registered": 64,
+      "pack": "pack_03",
+      "sha256": "13b4783c9edb8a96ed702d84dfcc115019a3167755769a4535098b3108b76f2d"
+    },
+    {
+      "bytes": 3735312,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_04\\build\\register\\fastfiles\\kmod_bw_giant_s64_p04.ff",
+      "names_registered": 64,
+      "pack": "pack_04",
+      "sha256": "9f118c48afdd9767223b8960bbd7a1536532c4806bf03056f3e47489e2c3076c"
+    },
+    {
+      "bytes": 790472,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_05\\build\\register\\fastfiles\\kmod_bw_giant_s64_p05.ff",
+      "names_registered": 64,
+      "pack": "pack_05",
+      "sha256": "3a67ad572041b5a84f9ef272c9eca425eb71741af5c27bcf3f37cfb64bca526b"
+    },
+    {
+      "bytes": 4976528,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_06\\build\\register\\fastfiles\\kmod_bw_giant_s64_p06.ff",
+      "names_registered": 64,
+      "pack": "pack_06",
+      "sha256": "1724fdc7e19a0cbefafe7b86df1dab4cda398ec84751d73fd469c62fade5fd69"
+    },
+    {
+      "bytes": 5702668,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_07\\build\\register\\fastfiles\\kmod_bw_giant_s64_p07.ff",
+      "names_registered": 64,
+      "pack": "pack_07",
+      "sha256": "0d3b546d871cec87c04d080d68eca1b87bbbeed71cf539be5f47d735ca84d1c9"
+    },
+    {
+      "bytes": 947648,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_08\\build\\register\\fastfiles\\kmod_bw_giant_s64_p08.ff",
+      "names_registered": 64,
+      "pack": "pack_08",
+      "sha256": "7e2d4f3e55b213ff2d4bcc145e63c484d0bfee9e3b3f1e8d02ac995807db06b7"
+    },
+    {
+      "bytes": 1661736,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_09\\build\\register\\fastfiles\\kmod_bw_giant_s64_p09.ff",
+      "names_registered": 64,
+      "pack": "pack_09",
+      "sha256": "6b3e9c1271df812b229e232799aa7d7058cb4655bc9e4f7cceee86cec7346d30"
+    },
+    {
+      "bytes": 6055416,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_10\\build\\register\\fastfiles\\kmod_bw_giant_s64_p10.ff",
+      "names_registered": 64,
+      "pack": "pack_10",
+      "sha256": "7ea4eca159ea238c8e24f55d1a2fcfdea89cc6a3cc148625f69b512f20565aff"
+    },
+    {
+      "bytes": 5638192,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_11\\build\\register\\fastfiles\\kmod_bw_giant_s64_p11.ff",
+      "names_registered": 64,
+      "pack": "pack_11",
+      "sha256": "5a4413126d054de2154bf423b80117299782fc9fbcf4dc457396e1f8b1ce4b22"
+    },
+    {
+      "bytes": 2728120,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_12\\build\\register\\fastfiles\\kmod_bw_giant_s64_p12.ff",
+      "names_registered": 64,
+      "pack": "pack_12",
+      "sha256": "8d39d08e4cf1c596e8207447150bb3999d7028516b328037c21a1b3e5c95a286"
+    },
+    {
+      "bytes": 2118780,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_13\\build\\register\\fastfiles\\kmod_bw_giant_s64_p13.ff",
+      "names_registered": 64,
+      "pack": "pack_13",
+      "sha256": "a705037bb122f797b35481607ae2046f776bb47b6b6c94f71514562ceef4f60d"
+    },
+    {
+      "bytes": 2472196,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_14\\build\\register\\fastfiles\\kmod_bw_giant_s64_p14.ff",
+      "names_registered": 64,
+      "pack": "pack_14",
+      "sha256": "d1558182ecee8486d84ca772b2f0c029fb7fc5ed5fb3df0d7fc53c43e68dc1c1"
+    },
+    {
+      "bytes": 4364728,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_15\\build\\register\\fastfiles\\kmod_bw_giant_s64_p15.ff",
+      "names_registered": 64,
+      "pack": "pack_15",
+      "sha256": "b4a8ee31df1d0d3c86f69b347e5f17abe88a40fb414cbaeb08ba52d29aa917d7"
+    },
+    {
+      "bytes": 4864400,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_16\\build\\register\\fastfiles\\kmod_bw_giant_s64_p16.ff",
+      "names_registered": 64,
+      "pack": "pack_16",
+      "sha256": "b56a846188c8ad5ea30309e85f1cb591d996874260fe1984d8baf60d80b84216"
+    },
+    {
+      "bytes": 4999556,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_17\\build\\register\\fastfiles\\kmod_bw_giant_s64_p17.ff",
+      "names_registered": 64,
+      "pack": "pack_17",
+      "sha256": "9f2881424234c089e81cfbb4324a8c6543b694a715c532f14d16efc8ad3545e5"
+    },
+    {
+      "bytes": 7412004,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_18\\build\\register\\fastfiles\\kmod_bw_giant_s64_p18.ff",
+      "names_registered": 64,
+      "pack": "pack_18",
+      "sha256": "4dcfab5ce340fcb2206fa369773e0c9ad397c36bbad9dbaa8127b022aa2651ee"
+    },
+    {
+      "bytes": 9794384,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_19\\build\\register\\fastfiles\\kmod_bw_giant_s64_p19.ff",
+      "names_registered": 64,
+      "pack": "pack_19",
+      "sha256": "618f8de1dbc4b294fcbba2c08425ad90ce448a062ffd8998491729b9cb08f2b7"
+    },
+    {
+      "bytes": 3464560,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_20\\build\\register\\fastfiles\\kmod_bw_giant_s64_p20.ff",
+      "names_registered": 64,
+      "pack": "pack_20",
+      "sha256": "14b92e1907714ca48805491aabe7f8d8e30fb0a2d7932ce80ff71a678c981582"
+    },
+    {
+      "bytes": 8500092,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_21\\build\\register\\fastfiles\\kmod_bw_giant_s64_p21.ff",
+      "names_registered": 64,
+      "pack": "pack_21",
+      "sha256": "66eb4c596cc5b48982c1dd4dcf659c8cc8641290ea55b4980af840ac852ca638"
+    },
+    {
+      "bytes": 3758664,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_22\\build\\register\\fastfiles\\kmod_bw_giant_s64_p22.ff",
+      "names_registered": 64,
+      "pack": "pack_22",
+      "sha256": "03b5ed5c42020a410c8b2f253a2124c22c64d9772bc311e4cfaa9ce334e4d7b1"
+    },
+    {
+      "bytes": 6167776,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_23\\build\\register\\fastfiles\\kmod_bw_giant_s64_p23.ff",
+      "names_registered": 64,
+      "pack": "pack_23",
+      "sha256": "e6ca50d6d70053c2036ef7809361cc2af0b96ad1ba0737092d59348bf12858a7"
+    },
+    {
+      "bytes": 5527768,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_24\\build\\register\\fastfiles\\kmod_bw_giant_s64_p24.ff",
+      "names_registered": 64,
+      "pack": "pack_24",
+      "sha256": "4a162bc1e74e6805471003984d75765e2cd5140458bd05a95aaaa3de3dc53c8e"
+    },
+    {
+      "bytes": 6328620,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_25\\build\\register\\fastfiles\\kmod_bw_giant_s64_p25.ff",
+      "names_registered": 64,
+      "pack": "pack_25",
+      "sha256": "3e4bae5c105b41ec7d9441f419e0789eeac8f70b3ab8f5b2e1f75ad9508e4f2f"
+    },
+    {
+      "bytes": 8158632,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_26\\build\\register\\fastfiles\\kmod_bw_giant_s64_p26.ff",
+      "names_registered": 64,
+      "pack": "pack_26",
+      "sha256": "fabfdb7e0538003279d196efb26d0085463763cf519e88fcdc079ac729f5b5f4"
+    },
+    {
+      "bytes": 7349796,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_27\\build\\register\\fastfiles\\kmod_bw_giant_s64_p27.ff",
+      "names_registered": 64,
+      "pack": "pack_27",
+      "sha256": "a0ec5ab3c41fb5ee0e423896597469dd3374c2bd02497d4f7b2dfa9c771e6592"
+    },
+    {
+      "bytes": 15922628,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_28\\build\\register\\fastfiles\\kmod_bw_giant_s64_p28.ff",
+      "names_registered": 64,
+      "pack": "pack_28",
+      "sha256": "eaba85fbbefe0c71e0328374c4c197572ea846104367dc8a55e9d6a2aaef3572"
+    },
+    {
+      "bytes": 20024816,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_29\\build\\register\\fastfiles\\kmod_bw_giant_s64_p29.ff",
+      "names_registered": 64,
+      "pack": "pack_29",
+      "sha256": "6ebec02855b52ada71852622e3dccf060fc6ad80d0b51b4546474cde887c5f7a"
+    },
+    {
+      "bytes": 10783868,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_30\\build\\register\\fastfiles\\kmod_bw_giant_s64_p30.ff",
+      "names_registered": 64,
+      "pack": "pack_30",
+      "sha256": "fc941eaa62fc3f3c016c33485e4fee9bd5e7bbe0b443061d7fc45024a536e4cb"
+    },
+    {
+      "bytes": 20901740,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_31\\build\\register\\fastfiles\\kmod_bw_giant_s64_p31.ff",
+      "names_registered": 64,
+      "pack": "pack_31",
+      "sha256": "f62cfb5afb4f0033aa305792dfce3a599aeb44c5e06b9798120ab375bd439547"
+    },
+    {
+      "bytes": 13303640,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_32\\build\\register\\fastfiles\\kmod_bw_giant_s64_p32.ff",
+      "names_registered": 64,
+      "pack": "pack_32",
+      "sha256": "913d868020708e901d508d8b4c8b9b4fac2beeee16dc6fceaa49c6a7ece45f3f"
+    },
+    {
+      "bytes": 5254048,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_33\\build\\register\\fastfiles\\kmod_bw_giant_s64_p33.ff",
+      "names_registered": 64,
+      "pack": "pack_33",
+      "sha256": "b8d4a21b5d50185fa482153e62b279dcb725bd0b39f069f7d8b6111c49554315"
+    },
+    {
+      "bytes": 17838124,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_34\\build\\register\\fastfiles\\kmod_bw_giant_s64_p34.ff",
+      "names_registered": 64,
+      "pack": "pack_34",
+      "sha256": "0d5b26c9c9045407714359546bb463b549669234378f67cb530b24090b63322e"
+    },
+    {
+      "bytes": 18035156,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_35\\build\\register\\fastfiles\\kmod_bw_giant_s64_p35.ff",
+      "names_registered": 58,
+      "pack": "pack_35",
+      "sha256": "2c9de1b420cd91836b2f2d66ef58d400725256f7fd9809aa17d9acdfc51c4d36"
+    },
+    {
+      "bytes": 22073008,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_36\\build\\register\\fastfiles\\kmod_bw_giant_s64_p36.ff",
+      "names_registered": 52,
+      "pack": "pack_36",
+      "sha256": "fc067a4956202ec0c44ee7443faed6464240c4d9be5309bbe5a5966aa1fbdea6"
+    },
+    {
+      "bytes": 21438152,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_37\\build\\register\\fastfiles\\kmod_bw_giant_s64_p37.ff",
+      "names_registered": 64,
+      "pack": "pack_37",
+      "sha256": "34411a60d786d2ece3ee4cea8b4b6ebc9313188a8f4c4bb14ee1d8ef9ff62c4f"
+    },
+    {
+      "bytes": 21474532,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_38\\build\\register\\fastfiles\\kmod_bw_giant_s64_p38.ff",
+      "names_registered": 64,
+      "pack": "pack_38",
+      "sha256": "9cd0000d0d829ac0c0c3f8b54dfd2c877323431ddb46b165fc9664828136777a"
+    },
+    {
+      "bytes": 26380832,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_39\\build\\register\\fastfiles\\kmod_bw_giant_s64_p39.ff",
+      "names_registered": 64,
+      "pack": "pack_39",
+      "sha256": "7e4ad51a55a35721b5250cb05a85512a49bca0f69254ed1ee821ba4fd3d7085a"
+    },
+    {
+      "bytes": 26611624,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_40\\build\\register\\fastfiles\\kmod_bw_giant_s64_p40.ff",
+      "names_registered": 64,
+      "pack": "pack_40",
+      "sha256": "cc12d4c732a9a6f9fe8f6a9118ce86c2c7158d3b8ed70cc8c0274bf15deadb94"
+    },
+    {
+      "bytes": 29493528,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_41\\build\\register\\fastfiles\\kmod_bw_giant_s64_p41.ff",
+      "names_registered": 64,
+      "pack": "pack_41",
+      "sha256": "1a6518f24a402b55c522bb2eff985f5ab9d455c0381988368d7c69086e2e6bac"
+    },
+    {
+      "bytes": 30645100,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_42\\build\\register\\fastfiles\\kmod_bw_giant_s64_p42.ff",
+      "names_registered": 64,
+      "pack": "pack_42",
+      "sha256": "822f74da01d84c06055eddaa8ebe45e2a04aeda28b824e7552cfc08af544dbe6"
+    },
+    {
+      "bytes": 28368152,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_43\\build\\register\\fastfiles\\kmod_bw_giant_s64_p43.ff",
+      "names_registered": 63,
+      "pack": "pack_43",
+      "sha256": "e7741b741389050c4928164802ccbc01a5cb112097f38aa25da07ad4a4a39662"
+    },
+    {
+      "bytes": 29949540,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_44\\build\\register\\fastfiles\\kmod_bw_giant_s64_p44.ff",
+      "names_registered": 64,
+      "pack": "pack_44",
+      "sha256": "31cbfd9b78d8dbb87922771fd8385c59c2262871d3967e378f34be12c29aff2a"
+    },
+    {
+      "bytes": 18592956,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_45\\build\\register\\fastfiles\\kmod_bw_giant_s64_p45.ff",
+      "names_registered": 64,
+      "pack": "pack_45",
+      "sha256": "3966a6e1fa1e687808674ec6e913dbae9396b7264d9bbe9d08fe2f7d98192860"
+    },
+    {
+      "bytes": 21364328,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_46\\build\\register\\fastfiles\\kmod_bw_giant_s64_p46.ff",
+      "names_registered": 64,
+      "pack": "pack_46",
+      "sha256": "003a8bf5649e6f8a3ddbd68d37901ff12264475f783ddf0cf00f6671f72e8967"
+    },
+    {
+      "bytes": 21398404,
+      "ff": "F:/bw_p0_run/giant_split_64\\pack_47\\build\\register\\fastfiles\\kmod_bw_giant_s64_p47.ff",
+      "names_registered": 46,
+      "pack": "pack_47",
+      "sha256": "9f62038e0243047d71e98a684b105eefec13e27b407344977f0c7a089c760c87"
+    }
+  ],
+  "schema": "blackwing.giant-s64-build-complete/1",
+  "total_main_ff_bytes": 566291452,
+  "verified": 47
+}

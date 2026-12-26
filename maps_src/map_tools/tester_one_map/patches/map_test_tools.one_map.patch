@@ -1,0 +1,12 @@
+--- a/tools_src/tools/map_test_tools.pyw
++++ b/tools_src/tools/map_test_tools.pyw
+@@ -142,6 +142,9 @@
+         row = int(self.row.get()) if self.row.get().strip().isdigit() else None
+         if key:
+             plan_args = dict(bundle=self.bname.get().strip(), key=key)
++            self.log("NOTE: a bundle key installs the WHOLE bundle at once (every pack's scripts "
++                     "count toward the 64-script cap) -- leave the bundle key empty to test one "
++                     "map at a time (the project's own pack, +1 script).")
+         else:
+             p = self.need_project()
+             if not p:

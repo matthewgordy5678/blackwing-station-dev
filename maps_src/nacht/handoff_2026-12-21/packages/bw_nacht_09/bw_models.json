@@ -1,0 +1,71 @@
+{
+  "format": "blackwing_custom_ff_models",
+  "version": 1,
+  "zone": "kmod_bw_nacht_09",
+  "mod_folder": "bw_nacht_09",
+  "models": [
+    {
+      "name": "bw_nacht_09_01",
+      "source": "zm_prototype.glb",
+      "placement": null,
+      "radius": 1052.6549072265625,
+      "surfaces": 17,
+      "verts": 51555,
+      "tris": 55484
+    },
+    {
+      "name": "bw_nacht_09_02",
+      "source": "zm_prototype.glb",
+      "placement": null,
+      "radius": 1028.2012939453125,
+      "surfaces": 16,
+      "verts": 47925,
+      "tris": 59603
+    },
+    {
+      "name": "bw_nacht_09_03",
+      "source": "zm_prototype.glb",
+      "placement": null,
+      "radius": 985.0062255859375,
+      "surfaces": 13,
+      "verts": 49407,
+      "tris": 56673
+    },
+    {
+      "name": "bw_nacht_09_04",
+      "source": "zm_prototype.glb",
+      "placement": null,
+      "radius": 996.2760620117188,
+      "surfaces": 19,
+      "verts": 51064,
+      "tris": 59585
+    },
+    {
+      "name": "bw_nacht_09_05",
+      "source": "zm_prototype.glb",
+      "placement": null,
+      "radius": 996.2760620117188,
+      "surfaces": 40,
+      "verts": 40551,
+      "tris": 38425
+    },
+    {
+      "name": "bw_nacht_09_06",
+      "source": "zm_prototype.glb",
+      "placement": null,
+      "radius": 1003.0161743164062,
+      "surfaces": 40,
+      "verts": 23247,
+      "tris": 21798
+    },
+    {
+      "name": "bw_nacht_09_07",
+      "source": "zm_prototype.glb",
+      "placement": null,
+      "radius": 911.8339233398438,
+      "surfaces": 6,
+      "verts": 3971,
+      "tris": 3336
+    }
+  ]
+}
