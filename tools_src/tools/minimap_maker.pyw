@@ -17,6 +17,8 @@ OWN_ROOT = r"E:\zm_bo7_custom_ff\_own"
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import bw_paths  # noqa: E402
+sys.path.insert(0, HERE)
+import bw_put_in_game  # noqa: E402
 
 LIVE_MINI_LUA = os.path.join(bw_paths.kronos_mods(), "blackwing_own_maps", "lua", "blackwing_own_minimap_post.lua")
 
@@ -121,6 +123,7 @@ def main():
     root.title("Blackwing Minimap Maker")
     root.geometry("760x480")
     App(root)
+    root.config(menu=bw_put_in_game.menu(root))          # In the game > Undo
     root.mainloop()
 
 
