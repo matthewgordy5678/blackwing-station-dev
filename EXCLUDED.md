@@ -52,3 +52,6 @@ The mods in `mods/` hold the full scripts and Lua, but some pictures are missing
 - The empty studio level, finished levels, packs and maps: made from BO7's or BO3's files. The tools make them again from your own install.
 - `tools_src/data/bo7_sound_names.json` (a list of BO7 sound names). `tools/bw_gun_sound_share.py` reads it.
 - The field lists of x64-zt (GPL-3, https://github.com/auroramod/x64-zt). `tools/re/bo7_layouts.py` reads them from your own download (`BW_X64ZT`). Nothing of them is copied here.
+
+## Left out on December 25
+- The packs, bodies, portraits and colour tables of the seven Black Ops III specialists, and the Gravity Spikes pack: made from Black Ops III files. `tools_src/tools/specialists` makes them again from your own install.
