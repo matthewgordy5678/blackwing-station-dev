@@ -570,8 +570,8 @@ bwtp_cnext()
 bwtp_cfloor(room, count, lvl)
 {
     level.bwtp_cr = room;
-    level.bwtp_fl = count;
-    level.bwtp_fv = lvl;
+    level.bwtp_ct = count;
+    level.bwtp_cv = lvl;
     bwtp_cmove(level.bwtp_ro[room + "_in_front"], level.bwtp_ro[room + "_middle"]);
     wait 2;
     if (isdefined(level.bwto_squad))
@@ -579,7 +579,7 @@ bwtp_cfloor(room, count, lvl)
         level.bwtp_yw = vectortoangles(level.bwtp_ro[level.bwtp_cr + "_out"] - level.bwtp_ro[level.bwtp_cr + "_in"]);
         level.bwto_squad_left = undefined;
         level.bwto_squad_done = undefined;
-        level thread [[ level.bwto_squad ]](level.bwtp_ro[level.bwtp_cr + "_middle"], level.bwtp_yw[1], level.bwtp_cl[level.bwtp_cr], level.bwtp_cw[level.bwtp_cr], level.bwtp_fl, level.bwtp_fv);
+        level thread [[ level.bwto_squad ]](level.bwtp_ro[level.bwtp_cr + "_middle"], level.bwtp_yw[1], level.bwtp_cl[level.bwtp_cr], level.bwtp_cw[level.bwtp_cr], level.bwtp_ct, level.bwtp_cv);
         wait 1;
         while (isdefined(level.bwto_squad_left) && level.bwto_squad_left > level.bwtp_z && !(isdefined(level.bwto_squad_done) && level.bwto_squad_done > level.bwtp_z) && bwtp_cin(level.bwtp_z) > level.bwtp_z)
         {
@@ -1210,6 +1210,31 @@ bwtp_give(key)
     if (isdefined(level.bwtp_bs[key]))
     {
         self thread zombie_perks::give_perk(level.bwtp_bs[key], 1, level.bwtp_z);
+        look = level.bwtp_bm[key];
+        gag = level.bwtp_z;
+        foreach (k in level.bwtp_k)
+        {
+            if (k == look)
+            {
+                gag = 1;
+            }
+        }
+        if (!gag)                                   // this soda's extra effect stands under its picture's name; a gag of that name keeps its own book
+        {
+            if (!isdefined(self.bwtp_h))
+            {
+                self.bwtp_h = [];
+            }
+            self.bwtp_h[look] = 1;
+            if (!isdefined(self.bwtp_t[look]))
+            {
+                self.bwtp_t[look] = level.bwtp_z - 100000;
+            }
+            if (look == "turbo")
+            {
+                self thread bwtp_breath(1);
+            }
+        }
         return;
     }
     if (!isdefined(self.bwtp_h))
