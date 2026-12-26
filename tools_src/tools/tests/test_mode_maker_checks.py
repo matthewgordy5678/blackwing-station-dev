@@ -202,6 +202,35 @@ class Extinction(unittest.TestCase):
         self.assertEqual(data, original)
         self.assertEqual(K.merged_modes(data, {"rulesets": [self.rs]}, ship_only=True), (original, []))
 
+    def test_switched_off_extinction_leaves_the_saved_card(self):
+        rs = copy.deepcopy(self.rs)
+        rs["blocks"][K.EXT_BLOCK]["on"] = False
+        staged, _ = K.merged_modes(MB.load_data(), {"rulesets": [rs]})
+        rules = next(m for m in staged["modes"] if m["id"] == "extinction")["rules"]
+        self.assertEqual([k for k in rules if k.startswith("bw_ext")], [])
+        self.assertEqual(rules["bw_rs_mode"], "extinction")
+
+    def test_script_of_a_switched_off_mod_does_not_count(self):
+        with tempfile.TemporaryDirectory() as root:
+            p = Path(SW.extinction_script(root)); p.parent.mkdir(parents=True); p.write_bytes(b"x")
+            self.assertTrue(SW.has_extinction_script(root))
+            for text, want in (('{"enabled": {"bw_extinction_mode": false}}', False), ('{"enabled": {"bw_extinction_mode": true}}', True),
+                               ('{"enabled": {}}', True), ("broken", False)):
+                Path(root, "mods.json").write_text(text, encoding="utf-8")
+                self.assertEqual(SW.has_extinction_script(root), want, text)
+
+    def test_stage_keeps_the_draft_out_of_the_menu(self):
+        """up to the script checks, which need the shared compiler"""
+        for there in (False, True):
+            with tempfile.TemporaryDirectory() as out, patch.object(SW, "has_extinction_script", return_value=there), \
+                    patch.object(MB, "check_lua"), patch.object(MB, "check_gsc"), \
+                    patch.object(MB, "gen_block", wraps=MB.gen_block) as made:
+                res = K.stage(out_root=out, log=lambda *_: None)
+                menu = [m["id"] for m in made.call_args[0][0]["modes"]]
+                self.assertEqual("extinction" in menu, there)
+                saved = json.loads(Path(res["dir"], "data", "modes.json").read_text(encoding="utf-8"))
+                self.assertIn("extinction", [m["id"] for m in saved["modes"]])
+
     def test_maps(self):
         any_map = X.resolve_map("zm_theater", "generic_fallback")
         self.assertTrue(any_map)

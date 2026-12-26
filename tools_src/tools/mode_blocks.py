@@ -533,8 +533,11 @@ def merged_modes(data, rulesets, ship_only=False):
             # The saved card owns its title, slot and unrelated rules. Keep
             # its linked loadout in sync with the edited rule set on stage.
             rules = cards[rs["id"]].get("rules") or {}
-            if rules.get(MODE_DVAR) == rs["id"] and ext_on(rs):
-                rules.update(ext_rules(rs))
+            if rules.get(MODE_DVAR) == rs["id"]:
+                for k in [k for k in rules if k == "bw_ext" or k.startswith("bw_ext_")]:
+                    del rules[k]  # switched off or changed: nothing old stays on the card
+                if ext_on(rs):
+                    rules.update(ext_rules(rs))
             continue
         m = card_mode(d, rs, {x.get("index") for x in d["modes"]}, {x.get("row_base") for x in d["modes"]})
         d["modes"].append(m)
@@ -2475,6 +2478,14 @@ def stage(out_root=None, rulesets_path=None, data_path=None, log=print):
         len(merged["modes"]), "; ".join("%s: %s" % (p[1], p[2]) for p in m_err[:4])))
     if res["errors"]:
         return res
+    project = merged  # the staged project keeps a draft Extinction card, the staged menu does not
+    try:
+        merged = MB.menu_data(project)
+    except SystemExit as e:
+        step("cards for the menu", False, e)
+        return res
+    if merged is not project:
+        res["warnings"].append("Extinction stays in the project only: its game script is missing or switched off")
     mod = os.path.join(st, "mods", "blackwing_menu")
     lua_dir = os.path.join(mod, "lua")
     gsc_dir = os.path.join(mod, "gsc_src")
@@ -2485,7 +2496,7 @@ def stage(out_root=None, rulesets_path=None, data_path=None, log=print):
     MB.write_text(os.path.join(lua_dir, SHOP_LUA), shop_src)
     gsc_p = os.path.join(gsc_dir, MB.GSC_NAME)
     MB.write_text(gsc_p, gen_gsc(merged, used, en))
-    MB.write_text(os.path.join(st, "data", "modes.json"), MB.json_text(MB.normalize(MB.modes_only(merged))))
+    MB.write_text(os.path.join(st, "data", "modes.json"), MB.json_text(MB.normalize(MB.modes_only(project))))
     MB.write_text(os.path.join(st, "data", "rulesets.json"), json.dumps(rsd, indent=2, ensure_ascii=False) + "\n")
     step("staged", True, st)
     # Lua: the modes file the same way Write to mod checks it, then the shop file
