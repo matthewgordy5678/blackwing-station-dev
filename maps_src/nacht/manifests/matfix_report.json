@@ -1,0 +1,89 @@
+{
+  "affected_detail": [
+    {
+      "kind": "instanced",
+      "material": "mtl_p7_zm_kin_lobby_balcony_wear_reveal",
+      "name": "bw_kino_inst_m1742_mtl_mtl_p7_zm_kin_lobby_balcony_wear_reveal",
+      "tris": 72
+    },
+    {
+      "kind": "instanced",
+      "material": "mtl_p7_zm_kin_lobby_balcony_wear_reveal",
+      "name": "bw_kino_inst_m1743_mtl_mtl_p7_zm_kin_lobby_balcony_wear_reveal",
+      "tris": 72
+    },
+    {
+      "kind": "instanced",
+      "material": "mtl_p7_zm_kin_lobby_balcony_wear_reveal",
+      "name": "bw_kino_inst_m1801_mtl_mtl_p7_zm_kin_lobby_balcony_wear_reveal",
+      "tris": 72
+    },
+    {
+      "kind": "baked",
+      "material": "mtl_p7_zm_kin_lobby_balcony_wear_reveal",
+      "name": "bw_kino_geo_mtl_mtl_p7_zm_kin_lobby_balcony_wear_reveal_p0",
+      "tris": 162
+    },
+    {
+      "kind": "baked",
+      "material": "mtl_p7_zm_kin_lobby_balcony_wear_reveal",
+      "name": "bw_kino_geo_mtl_mtl_p7_zm_kin_lobby_balcony_wear_reveal_p1",
+      "tris": 162
+    },
+    {
+      "kind": "baked",
+      "material": "t7_zm_kin_wall_paint_dmg_decal",
+      "name": "bw_kino_geo_mtl_t7_zm_kin_wall_paint_dmg_decal",
+      "tris": 20
+    },
+    {
+      "kind": "baked",
+      "material": "",
+      "name": "bw_kino_geo_mtl__default_p0_36a51d4b8388",
+      "tris": 12
+    },
+    {
+      "kind": "baked",
+      "material": "",
+      "name": "bw_kino_geo_mtl__default_p1_619eff13bf7a",
+      "tris": 12
+    },
+    {
+      "kind": "baked",
+      "material": "",
+      "name": "bw_kino_geo_mtl__default_p2_288a9d5c16c4",
+      "tris": 12
+    }
+  ],
+  "affected_models": 9,
+  "affected_tris": 596,
+  "changes": [
+    {
+      "action": "added",
+      "name": "mtl_p7_zm_kin_lobby_balcony_wear_reveal",
+      "substitution": "albedo i_t7_micro_wood_rough_c.png for missing i_t7_zm_kin_wood_rough_c.png; normal identitynormalmap"
+    },
+    {
+      "action": "added",
+      "name": "t7_zm_kin_wall_paint_dmg_decal",
+      "substitution": "UNAVOIDABLE placeholder (no genuine source images found)"
+    },
+    {
+      "action": "added",
+      "name": "$default",
+      "substitution": "synthetic default (no source manifest entry)"
+    }
+  ],
+  "fixed": "F:/bw_p0_run/kino_rebuilt_20261219/kino_v1041_matfix_20261219\\mat\\kino.materials.json",
+  "generated_at": "2026-12-19T07:02:06.002725+00:00",
+  "notes": [
+    "$default has no source manifest entry and no stage model references; added as synthetic default.",
+    "$default unresolved count in stage is metadata-only (0 model refs).",
+    "wall_paint_dmg_decal genuine textures not found in D:/zm_bo7_map_export/kino/graywolf/bo3/images; unavoidable placeholder.",
+    "balcony_wear_reveal albedo substituted with genuine same-family i_t7_micro_wood_rough_c.png; original techset/alpha/sources preserved."
+  ],
+  "original_preserved": "F:/bw_p0_run/kino_rebuilt_20261219/kino_v1041_matfix_20261219\\mat\\kino.materials.json.original_v1041",
+  "reconciliation": "Matches Muse report exactly: 3 excluded material records affecting 9 models / 596 tris (balcony_wear_reveal=5 models/540 tris, wall_paint_dmg_decal=1/20, =3/36). Earlier Iceman count (6/560) missed 3  model refs due PowerShell $-expansion in a debug print; data was already included in fix.",
+  "schema": "blackwing.kino-v1041-matfix/1",
+  "source": "F:/bw_p0_run/kino_rebuilt_20261219/kino\\mat\\kino.materials.json"
+}

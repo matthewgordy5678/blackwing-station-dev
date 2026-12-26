@@ -1,0 +1,22 @@
+{
+  "tool": "Blackwing Custom FF Maker",
+  "tool_version": "1",
+  "made": "2026-12-21T02:28:03",
+  "zone": "kmod_bw_nacht_02",
+  "mod_ff_sha256": "d4c6fd02d72bd01fba706275cca4554de9eab9d347d4a19d832a38ffc86e0d32",
+  "mod_ff_bytes": 138820932,
+  "zone_checks": {
+    "tafa_hash_matches_name": true,
+    "stream_magic": true,
+    "stream_byte_16b_zero": true,
+    "stream_sha256_ok": true,
+    "stream_name_matches": true
+  },
+  "name_inside_source": "kmod_bw_nacht_02",
+  "models": 4,
+  "gsc": "none",
+  "notes": [
+    "t7_grass_crab_low_sparse_small_dry_blend: no colour picture, grey"
+  ],
+  "source": "local BO3 map export"
+}

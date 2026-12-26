@@ -1,0 +1,26 @@
+{
+  "format": "blackwing_custom_ff_models",
+  "version": 1,
+  "zone": "kmod_bw_nacht_06",
+  "mod_folder": "bw_nacht_06",
+  "models": [
+    {
+      "name": "bw_nacht_06_01",
+      "source": "zm_prototype.glb",
+      "placement": null,
+      "radius": 8109.34814453125,
+      "surfaces": 30,
+      "verts": 41662,
+      "tris": 55968
+    },
+    {
+      "name": "bw_nacht_06_02",
+      "source": "zm_prototype.glb",
+      "placement": null,
+      "radius": 4191.787109375,
+      "surfaces": 11,
+      "verts": 31057,
+      "tris": 46773
+    }
+  ]
+}

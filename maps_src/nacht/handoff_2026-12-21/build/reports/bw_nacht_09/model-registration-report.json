@@ -1,0 +1,78 @@
+{
+  "stage": "BO7 model-name registration",
+  "category": 0,
+  "names": [
+    "bw_nacht_09_01",
+    "bw_nacht_09_02",
+    "bw_nacht_09_03",
+    "bw_nacht_09_04",
+    "bw_nacht_09_05",
+    "bw_nacht_09_06",
+    "bw_nacht_09_07"
+  ],
+  "asset": "netconststrings:43ab9f27fb63d68f",
+  "scriptStringsAdded": 7,
+  "build": {
+    "target": "bo7-cod25-cl29269900",
+    "language": "english",
+    "name": "kmod_bw_nacht_09",
+    "assets": 390,
+    "zoneBytes": 161561486,
+    "zoneSha256": "0fc3568de87266d1fdacff4fbcf6cc979d40dfffb09a1a2db8f36579e4d5abd9",
+    "files": [
+      {
+        "name": "kmod_bw_nacht_09.ff",
+        "sha256": "8e96a5d4c9f115df1ffbbd448fa43ebc41472359a322c809291c578e1a469a6b",
+        "bytes": 161690044,
+        "streamHeaderSha256": "5d923706f81b4524291a6e52e12718c7f9429aaea33a3b28738aaeec4c1eded2"
+      },
+      {
+        "name": "jp_kmod_bw_nacht_09.ff",
+        "sha256": "246d9c7d39d8f987f01e7d505e80d1a8e195c2bb3ba528cc01cc544de61927d2",
+        "bytes": 33528,
+        "streamHeaderSha256": "7ba494dc26f66aa09404323898e7d859986163928f4d6d8cc6f37664621e3b24"
+      },
+      {
+        "name": "eng_kmod_bw_nacht_09.ff",
+        "sha256": "c86bbb1aba5765e5e00d61ba309ef884919f8daff667311e9ace5ac298987310",
+        "bytes": 33528,
+        "streamHeaderSha256": "944db0da4d94e79824c71c9ec42a6174ecdb94b505836bdd67aa394616040398"
+      },
+      {
+        "name": "ww_kmod_bw_nacht_09.ff",
+        "sha256": "42d6f6940d6c027becbf11a65a8c6696bd68f377a93998329c18a3d69d364191",
+        "bytes": 33528,
+        "streamHeaderSha256": "37df603766a4d5a8a1e852941480f2169d7c807e6cb0d99552632493e2c167fc"
+      },
+      {
+        "name": "srv_kmod_bw_nacht_09.ff",
+        "sha256": "536af481c5902f40fc663865b4b878a08e8b0417a6951108fb0e68cf036ea882",
+        "bytes": 33528,
+        "streamHeaderSha256": "ba605f245959bedb0b633e6f7ee3a9163e45207d6f0318061edef651b955b094"
+      }
+    ],
+    "capacities": [
+      0,
+      57246134,
+      96796566,
+      54963954,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      65536,
+      54469094,
+      0,
+      0,
+      0,
+      125663043
+    ],
+    "runtimeValidation": "required for changed projects",
+    "diagnostics": [],
+    "loaderIntegration": "Use mod.manifest.json with the generic runtime. Prepare a test installer before activation; no game files are modified by this build."
+  },
+  "runtimeValidated": false,
+  "limit": "Model category only on French BO7 CL29269900; other categories and live table replacement are unsupported."
+}

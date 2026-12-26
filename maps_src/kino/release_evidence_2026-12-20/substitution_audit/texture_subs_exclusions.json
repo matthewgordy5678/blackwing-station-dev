@@ -1,0 +1,34 @@
+{
+  "schema": "blackwing.kino_v1041_texture_sub_exclusions/1",
+  "generated_at": "2026-12-20",
+  "author": "ai_game_dev_1",
+  "about": "Material names that must never take a --texture-subs substitute on Kino v1041: the owner table's missing-file substitute changes the material's identity. They keep the packer's neutral normal-only fallback (flat grey) instead of a wrong picture. Pass with: bw_universal_packer.py materials --stage <pack> --texture-subs E:/zm_bo7_propmatch/gw/_subs --texture-subs-exclude <name> ...",
+  "exclusions": [
+    {
+      "material": "mtl_p7_zm_kin_lobby_balcony_trim_gold",
+      "packs": ["pack_25"],
+      "declared_missing_albedo": "i_t7_zm_kin_wood_rough_c.png",
+      "substitute_it_would_take": "E:/zm_bo7_propmatch/gw/_subs/i_t7_zm_kin_wood_rough_c.png (sha256 7bb8e6cdafbffdb6ed211fc27566ccf3fd56f28a7d1434de6b642f0a20251ab5, the micro-wood-rough substitute)",
+      "why": "Gold-trimmed lobby balcony rail. The export declares the base layer as wood_rough_c tinted near-black [0.091, 0.057, 0.043] under a second gold mask layer (mask i_t7_zm_kin_trim_theater_gold_02_r.png, albedo $black_color.png, normal i_t7_micro_metal_bare_scuffed_01_n.png). The packer binds only the raw top-level albedo and drops tint and mask layers, so the substitute draws bare light rough wood where the material is a dark-wood-and-gold trim: an identity change (2 models, 32 tris).",
+      "what_it_should_be": "dark stained wood base with the gold trim layer (layer compositing, or the real exported albedo i_t7_zm_kin_wood_rough_c.png)",
+      "fixable_from_export": false,
+      "action": "exclude from substitution (neutral normal-only fallback); flag unfixable until layer compositing or a real BO3 colour export exists"
+    }
+  ],
+  "no_substitute_available": [
+    {
+      "material": "t7_zm_kin_wall_paint_dmg_decal",
+      "packs": ["pack_52"],
+      "declared_missing_albedo": "i_t7_zm_kin_wall_paint_dmg_decal_c.png",
+      "why": "data/own_map_texture_subs.json lists this file but E:/zm_bo7_propmatch/gw/_subs holds no cached copy; the packer keeps normal-only grey. Source alpha is cutout, which this linker has no profile for (alpha flattened opaque).",
+      "action": "flag unfixable in this release (1 model, 20 tris, grey placeholder)"
+    },
+    {
+      "material": "$default",
+      "packs": ["pack_17"],
+      "declared_missing_albedo": "$default.png",
+      "why": "synthetic default material (3 models, 36 tris) already documented as the synthetic fallback; not a substitution.",
+      "action": "no change"
+    }
+  ]
+}

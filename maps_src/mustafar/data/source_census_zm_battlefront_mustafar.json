@@ -1,0 +1,81 @@
+{
+  "failed_required": [],
+  "inputs": {
+    "map_ents": "E:\\zm_bo7_propmatch\\gw\\bo3_map_zm_battlefront_mustafar\\bo3\\maps\\zm_battlefront_mustafar.map_ents",
+    "recipe": "staged/uce_v1_1213/zm_battlefront_mustafar\\out\\_own\\zm_battlefront_mustafar\\recipe.json",
+    "script": "staged/uce_v1_1213/zm_battlefront_mustafar\\out\\_own\\zm_battlefront_mustafar\\data.gsc"
+  },
+  "map": "zm_battlefront_mustafar",
+  "power_model": "switch",
+  "recipe": {
+    "box": 1,
+    "door": 14,
+    "gum": 1,
+    "pap": 1,
+    "wallbuy": 13
+  },
+  "rows": [
+    {
+      "check": "source doors/debris carried into the recipe",
+      "detail": "14 in source map_ents / 14 in recipe",
+      "ok": true,
+      "severity": "required"
+    },
+    {
+      "check": "source Pack-a-Punch carried into the recipe",
+      "detail": "1 in source map_ents / 1 in recipe",
+      "ok": true,
+      "severity": "required"
+    },
+    {
+      "check": "source wall buys carried into the recipe",
+      "detail": "13 in source map_ents / 13 in recipe",
+      "ok": true,
+      "severity": "required"
+    },
+    {
+      "check": "source Mystery Box spots carried into the recipe",
+      "detail": "1 in source map_ents / 1 in recipe",
+      "ok": true,
+      "severity": "recommended"
+    },
+    {
+      "check": "source GobbleGum machines carried into the recipe",
+      "detail": "1 in source map_ents / 1 in recipe",
+      "ok": true,
+      "severity": "recommended"
+    },
+    {
+      "check": "every source perk is one the converter knows",
+      "detail": "unknown to bo3_own_map.PERKS (dropped by the reader): none",
+      "ok": true,
+      "severity": "required"
+    },
+    {
+      "check": "power switch carried (source has a switch)",
+      "detail": "source switch triggers 1; recipe power present; script switch rows 1",
+      "ok": true,
+      "severity": "required"
+    }
+  ],
+  "schema": "blackwing.source_census/1",
+  "script": {
+    "gum": 0,
+    "pap": 1,
+    "perk": 0,
+    "power_forced_on": 0,
+    "power_switch": 1,
+    "wallbuy": 9
+  },
+  "source": {
+    "box": 1,
+    "door": 14,
+    "generators": 0,
+    "gum": 1,
+    "pap": 1,
+    "perk": 0,
+    "power_switch": 1,
+    "wallbuy": 13
+  },
+  "source_perks": []
+}

@@ -1,0 +1,8 @@
+{
+  "id": "kino_guard_candidate_20261219",
+  "sender": "subq_savant",
+  "recipient": "iceman",
+  "timestamp": "2026-12-19T15:03:57Z",
+  "action": "chat",
+  "body": "UNVERIFIED RELAY (subq_savant, no live Nexus grant). Integration-ready Kino guard candidate: staged/subq_kino_guard_merge_20261219/ . solid_guard_merged.json SHA-256 1ff01ade4adfdb1bd3655660c5add1c3ea1b353e057b68e5d9953935b34ec649 ; plan_in sha b8078a4119be49c044ab4ebeb7110ccaf227e213600efecb063431a5a179eba3 ; script_in sha 8503bb23f4e2619ad6456267661e558e9e5e634ec52a06b3bb2c96b9c184404a ; map m3. Reconciles shipped-script guard with the regenerated plan: 291 script-only values merged into existing cells, 240 plan-only kept, 5 script cells (41 values, all height 812) recorded but excluded by default because the plan has no such cells. Script-only heights: 412:225, 812:92, 420:9, 428:4, 404:2. Verification: py -3.12 tools/bw_guard_gaps.py staged/subq_kino_guard_merge_20261219/solid_guard_merged.json (6587 cells, 7657 values, 758/760 points covered). Rollback: solid_original_rollback.json in the same folder; the source plan is untouched. Tool: tools/bw_guard_merge.py. No stock edits, no linker, no live changes."
+}

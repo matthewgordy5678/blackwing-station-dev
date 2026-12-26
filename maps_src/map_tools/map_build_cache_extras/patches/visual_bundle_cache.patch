@@ -1,0 +1,62 @@
+--- a/tools_src/tools/visual_bundle.py
++++ b/tools_src/tools/visual_bundle.py
+@@ -536,9 +536,30 @@
+             mat["notes"] = [note for note in mat["notes"] if not note.startswith("no colour texture source")]
+         log("  BO3 GDT base colors: %d recovered; %d materials still lack a base-color reference" %
+             (len(recovered), len(unresolved) - len(recovered)))
+-    if os.path.isdir(out):
+-        shutil.rmtree(out)
+-    os.makedirs(os.path.join(out, "rooms"))
++    # --- incremental build cache (map_build_cache.py, 2026-12-01) --------
++    # The old code deleted the whole output dir on every export, so even
++    # unchanged textures were re-copied. Now the output dir is kept,
++    # stale room dirs are removed, and textures are copied only when
++    # changed (copy_texture_if_changed: byte-identical dests are skipped).
++    # Room OBJ/MTL files are still rewritten every export -- the expensive
++    # convert stage is what the room cache (model_convert patch) saves.
++    # Missing map_build_cache.py falls back to the old wipe-and-recopy.
++    try:
++        import map_build_cache as _MBC
++    except ImportError:
++        _MBC = None
++    if _MBC is None:
++        if os.path.isdir(out):
++            shutil.rmtree(out)
++        os.makedirs(os.path.join(out, "rooms"))
++        _tex_cache = None
++    else:
++        os.makedirs(os.path.join(out, "rooms"), exist_ok=True)
++        for _old in os.listdir(os.path.join(out, "rooms")):
++            _oldp = os.path.join(out, "rooms", _old)
++            if os.path.isdir(_oldp) and _old not in by_room:
++                shutil.rmtree(_oldp)
++        _tex_cache = _MBC.CacheManifest(_MBC.manifest_path_for(out))
+     rooms_meta = {r["id"]: r for r in proj["rooms"]}
+     aliases = texture_aliases({path for mat in materials_used if mat in mtl_db for path in mtl_db[mat]["maps"].values()})
+     man_rooms = []
+@@ -570,14 +591,24 @@
+             "lods": [], "materials": mlist, **st})
+         log("  %-22s %7d tris %6d verts %3d materials" % (rid, st["triangles"], st["verts"], len(mats)))
+     copied, missing = [], []
++    skipped_tex = 0
+     os.makedirs(os.path.join(out, "textures"), exist_ok=True)
+     for path, alias in aliases.items():
+         if os.path.isfile(path):
+             if textures:
+-                shutil.copy2(path, os.path.join(out, "textures", alias))
++                if _MBC is not None:
++                    if _MBC.copy_texture_if_changed(
++                            path, os.path.join(out, "textures", alias)) == "skipped":
++                        skipped_tex += 1
++                    _tex_cache.record_texture(os.path.join(out, "textures", alias), path)
++                else:
++                    shutil.copy2(path, os.path.join(out, "textures", alias))
+             copied.append(alias)
+         else:
+             missing.append(path)
++    if _MBC is not None:
++        _tex_cache.save()
++        log("  textures: %d copied, %d skipped (identical)" % (len(copied) - skipped_tex, skipped_tex))
+     man = {"format": "blackwing_visual_bundle", "version": 1, "made": time.strftime("%Y-%m-%d %H:%M"),
+            "project": proj["map"], "title": proj.get("title", ""), "host": proj.get("bo7map", ""),
+            "source_mesh": src, "source_units": units, "source_up": up,
