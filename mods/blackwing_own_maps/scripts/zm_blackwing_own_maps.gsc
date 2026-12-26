@@ -1066,6 +1066,7 @@ bw_kia_main()
     level.bw_kia_z = int("0");   // before the start places: they are made with it
     bw_x_say("a_start", "script runs");
     level thread bw_lvl_start();
+    level thread bw_lvl_hold();
     level thread bw_x_ownstart();
     level thread bw_nz_start();
     while (!isdefined(level.gamemodebundle))
@@ -9672,6 +9673,61 @@ bw_lvl_start()
     }
     level.getspawnpoint = &bw_lvl_pt;
     bw_x_say("a_level", "own level: " + level.bw_lvl_p.size + " start places given");
+}
+
+// START HOLD 1225: on a level of its own the player stands still and unhurt at the start until the map stands (before: fell, went down)
+bw_lvl_hold()
+{
+    level endon("game_ended");
+    while (!isdefined(level.bw_lvl_p))
+    {
+        waitframe();
+    }
+    if (level.bw_lvl_p.size == level.bw_kia_z)
+    {
+        return;
+    }
+    level.bw_lvl_hn = level.bw_kia_z;
+    level.bw_lvl_after = level.bw_kia_z;
+    // 90 seconds at the most; 3 seconds more after the map is built, for its models to show
+    while (level.bw_lvl_hn < 1800 && level.bw_lvl_after < 60)
+    {
+        foreach (p in level.players)
+        {
+            if (isdefined(p) && isalive(p) && !isdefined(p.bw_hold))
+            {
+                spot = level.bw_lvl_p[p getentitynumber() % level.bw_lvl_p.size];
+                p setorigin(spot);
+                p.bw_hold = spawn("script_model", spot);
+                p playerlinkto(p.bw_hold);
+                p enableinvulnerability();
+            }
+        }
+        if (isdefined(level.bw_kib_play))
+        {
+            level.bw_lvl_after++;
+        }
+        level.bw_lvl_hn++;
+        waitframe();
+    }
+    foreach (p in level.players)
+    {
+        if (isdefined(p) && isdefined(p.bw_hold))
+        {
+            p unlink();
+            p setvelocity((level.bw_kia_z, level.bw_kia_z, level.bw_kia_z));
+            p.bw_hold delete();
+            p thread bw_lvl_unsafe();
+        }
+    }
+    bw_x_say("a_hold", "start hold over after " + level.bw_lvl_hn + " frames");
+}
+
+bw_lvl_unsafe()
+{
+    self endon("disconnect");
+    wait 2;
+    self disableinvulnerability();
 }
 
 bw_lvl_pt()
