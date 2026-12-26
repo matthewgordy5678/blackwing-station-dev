@@ -1,0 +1,11 @@
+{
+  "added_fallbacks": [
+    "t7_grass_crab_low_sparse_small_dry_blend",
+    "t7_water_cp_bio_muddy_waterfall"
+  ],
+  "generated_at": "2026-12-20T16:32:10.935310+00:00",
+  "notes": "Synthetic fallback for missing source materials referenced by pack_09; no live validation.",
+  "out": "F:\\bw_p0_run\\nacht_2263_split_256\\matfix\\nacht.materials.matfix.json",
+  "schema": "blackwing.nacht-2263-matfix/1",
+  "source": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\staged\\muse_native_compiler_1215\\nacht_textured_instanced\\mat\\nacht.materials.json"
+}

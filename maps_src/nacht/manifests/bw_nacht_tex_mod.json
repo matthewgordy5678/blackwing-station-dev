@@ -1,0 +1,14 @@
+{
+  "author": "Blackwing (Kilo)",
+  "description": "NACHT TEXTURES m01163: 2441 assets (1117 xmodel/xmodelsurf pairs, 138 images, 69 materials). Zone kmod_bw_nacht_tex (inner name kmod_bw_nacht_tex; folder bw_nacht_tex so SMZ serves kmod_<folder>).",
+  "name": "Blackwing Nacht textures (m01163)",
+  "requires": [
+    "stock_mod_zones"
+  ],
+  "type": "script",
+  "version": "1",
+  "zone_load": "per_map",
+  "zone_maps": [
+    "zm_sat_firefly"
+  ]
+}
