@@ -69,6 +69,7 @@ def match(boxes: List[Dict], rows, at=AT_GIANT, tol: float = 2.0) -> Dict:
     for i, (_, x, y, _z) in enumerate(rows):
         grid.setdefault((round(x / 8), round(y / 8)), []).append(i)
     hit, used, parts, rest = 0, set(), Counter(), []
+    got = Counter()
     for b in boxes:
         x, y, z = (b["world"][i] - at[i] for i in range(3))
         best = None
@@ -82,16 +83,19 @@ def match(boxes: List[Dict], rows, at=AT_GIANT, tol: float = 2.0) -> Dict:
             hit += 1
             used.add(best[1])
             parts[rows[best[1]][0]] += 1
+            got[tuple(round(v, 1) for v in rows[best[1]][1:])] += 1
         else:
             rest.append(b)
     distinct = {}
     for i, r in enumerate(rows):
         distinct.setdefault(tuple(round(v, 1) for v in r[1:]), i)
     used_pos = {tuple(round(v, 1) for v in rows[i][1:]) for i in used}
+    need = Counter(tuple(round(v, 1) for v in r[1:]) for r in rows)
     return {"plan_rows": len(rows), "plan_distinct_positions": len(distinct), "package_boxes_matched": hit,
             "distinct_positions_matched": len(used_pos),
-            # duplicated plan rows become duplicated boxes, so a full build matches one box per ROW
-            "all_plan_rows_covered": hit == len(rows) and len(used_pos) == len(distinct),
+            # duplicated plan rows become duplicated boxes, so a full build matches one box per ROW:
+            # every position must be matched at least as many times as the plan has rows there
+            "all_plan_rows_covered": all(got[pos] >= n for pos, n in need.items()),
             "by_part": dict(parts), "rest": rest}
 
 
