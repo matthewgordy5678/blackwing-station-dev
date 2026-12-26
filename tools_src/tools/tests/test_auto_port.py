@@ -62,6 +62,48 @@ class AutoPort(unittest.TestCase):
                 self.assertIn("0 conversion batches", t.take())
         self.assertEqual(len(list(t.out.glob("_converted/*/run_*/*.png"))), 1)
 
+    def test_library_and_repair(self):
+        import runpy
+        import os
+        from unittest.mock import patch
+        import bw_conversion_library as library
+        mod = runpy.run_path(str(ROOT / "tools/bw_take_all.pyw"))
+        t = mod["Taker"](dict(id="sample", name="Sample", what=["hud","weapons"], reader="own"), self.base)
+        home = t.out / "sample" / "icon"
+        (home / "pictures").mkdir(parents=True)
+        (home / "export_report.json").write_text(json.dumps(
+            dict(what="hud", thing="icon", game="sample", game_packs_unchanged=True)))
+        source = home / "pictures/icon.tga"
+        Image.new("RGBA", (4, 4)).save(source)
+        with patch.object(t, "wait_for_room", return_value=True):
+            t.take(resume=True)
+            rows = library.read(t.out)
+            first = list(library.visible(rows, "ICON hud", "Converted"))[0]
+            self.assertTrue(library.folder(t.out, first).is_dir())
+            self.assertFalse(list(library.visible(rows, state="Failed")))
+            t.take(resume=True)
+            self.assertIn("1 reused", t.stats)
+            old = source.stat()
+            Image.new("RGBA", (4, 4), (1, 2, 3, 4)).save(source)
+            self.assertEqual(old.st_size, source.stat().st_size)
+            os.utime(source, (old.st_atime, old.st_mtime + 10))
+            t.take(resume=True)
+            self.assertIn("0 reused", t.stats)
+            current = next(iter(library.read(t.out).values()))
+            self.assertNotEqual(first["output"], current["output"])
+            (library.folder(t.out, current) / "conversion.json").rename(t.out / "saved.json")
+            t.take(resume=True)
+            self.assertIn("0 reused", t.stats)
+            source.write_bytes(b"invalid")
+            t.take(resume=True)
+            self.assertEqual(len(list(library.visible(library.read(t.out), state="Failed"))), 1)
+            with self.assertRaises(ValueError):
+                library.folder(t.out, {"source":"../../private"})
+            with patch.object(t, "run", return_value=(1, ["ERROR failed"])) as run:
+                result = t.take({"weapons"})
+                self.assertIn("1 export failures", result)
+                self.assertEqual(run.call_count, 1)
+
     def test_auto_batch(self):
         for kind in ("pictures", "hud"):
             batch = bundles.reserve(self.base, {})

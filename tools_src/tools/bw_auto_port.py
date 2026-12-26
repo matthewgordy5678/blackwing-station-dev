@@ -1,9 +1,10 @@
-﻿"""Convert a fresh asset bundle offline. Called by the export panel, never installs."""
+"""Convert a fresh asset bundle offline. Called by the export panel, never installs."""
 import json
 import shutil
 import subprocess
 import sys
 import wave
+import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -148,6 +149,31 @@ def convert_items(batch, doc, out, prefix):
         raise ValueError(str(bad[0]["item"]) + ": " + bad[0]["error"])
 
 
+def stamps(base, files):
+    result = {}
+    for path in files:
+        bundles.safe(path)
+        stat = path.stat()
+        result[path.relative_to(base).as_posix()] = [stat.st_size, stat.st_mtime_ns]
+    return result
+
+
+def complete(base, marker, inputs):
+    if not marker.is_file():
+        return None
+    try:
+        prior = json.loads(marker.read_text(encoding="utf-8"))
+        if not prior["results"] or prior["inputs"] != inputs or not prior["outputs"]:
+            return None
+        paths = [(base / name).resolve() for name in prior["outputs"]]
+        if any(not p.is_relative_to(marker.parent) or not p.is_file() for p in paths):
+            return None
+        if stamps(base, paths) == prior["outputs"]:
+            return prior
+    except (KeyError, ValueError, OSError, TypeError):
+        return None
+
+
 def take_reports(base, reports):
     """Convert prior or fresh Take Everything exports without overwriting a prior result."""
     import hashlib
@@ -160,27 +186,40 @@ def take_reports(base, reports):
         path = Path(arg).absolute()
         if not path.is_relative_to(base) or path.name != "export_report.json":
             raise ValueError("Unexpected export location")
+        row = dict(source=path.relative_to(base).as_posix(), item=path.parent.name, kind="unknown")
         try:
             bundles.safe(path)
-            doc, _ = bundles.inventory(base, [path])
+            info = json.loads(path.read_text(encoding="utf-8-sig"))
+            row.update(item=info.get("thing") or info.get("map") or path.parent.name,
+                       kind=info.get("what") or "maps")
+            doc, files = bundles.inventory(base, [path])
             key = hashlib.sha256(path.read_bytes() + json.dumps(doc).encode()).hexdigest()[:16]
             root = base / "_converted" / key
-            mounts.check_output(base, root, config)
             marker = root / "complete.json"
-            if marker.is_file():
-                prior = json.loads(marker.read_text(encoding="utf-8"))
-                if all((base / row["output"]).is_file() for row in prior["results"]):
-                    continue
-            if shutil.disk_usage(base).free < (40 << 30):
-                raise ValueError("Less than 40 GB free")
-            import uuid
-            attempt = root / ("run_" + uuid.uuid4().hex[:8])
-            convert_items(base, doc, attempt, key[:8])
-            data = json.loads((attempt / "conversion.json").read_text(encoding="utf-8"))
-            mounts._write_json(marker, data)
+            mounts.check_output(base, marker, config)
+            sources = [p for p, _ in files]
+            inputs = stamps(base, sources)
+            data = complete(base, marker, inputs)
+            row["reused"] = data is not None
+            if data is None:
+                if shutil.disk_usage(base).free < (40 << 30):
+                    raise ValueError("Less than 40 GB free")
+                attempt = root / ("run_" + uuid.uuid4().hex[:8])
+                convert_items(base, doc, attempt, key[:8])
+                data = json.loads((attempt / "conversion.json").read_text(encoding="utf-8"))
+                if stamps(base, sources) != inputs:
+                    raise ValueError("Source files changed during conversion")
+                data.update(inputs=inputs, outputs=stamps(base, [p for p in attempt.rglob("*")
+                            if p.is_file() and "_work" not in p.relative_to(attempt).parts]))
+                mounts._write_json(marker, data)
+            notes = [note for result in data["results"] for note in result.get("review", [])]
+            row.update(state="Review" if notes else "Converted", output=data["results"][0]["output"],
+                       detail=(" | ".join(str(n.get("text", n) if isinstance(n, dict) else n) for n in notes))[:700])
         except Exception as exc:
             failed += 1
+            row.update(state="Failed", detail=str(exc)[:500])
             print("ERROR", path.parent.name, str(exc)[:300])
+        print("LIBRARY " + json.dumps(row), flush=True)
     if failed:
         raise ValueError(f"{failed} exports need review")
 

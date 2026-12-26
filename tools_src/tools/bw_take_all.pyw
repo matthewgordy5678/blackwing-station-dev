@@ -9,6 +9,7 @@ HERE = Path(__file__).resolve().parent
 for p in (str(HERE.parent), str(HERE)):
     if p not in sys.path: sys.path.insert(0, p)
 import bw_export_panel as P
+import bw_conversion_library as library
 
 BASE = HERE.parent
 ORDER = ("maps", "weapons", "characters", "models", "animations", "hud", "pictures", "sounds")
@@ -74,11 +75,20 @@ class Taker:
         if free < KEEP_FREE: self.tell("Stopped: only %d GB free on the drive of %s." % (free >> 30, self.out)); return False
         return True
 
-    def convert_exports(self):
+    def convert_exports(self, selected=None):
+        rows = library.read(self.out)
+        counts = dict(Converted=0, Review=0, Failed=0, reused=0)
         reports = []
         for pattern in ("*/export_report.json", "*/*/export_report.json"):
             for path in sorted(self.out.glob(pattern)):
                 if not any(x.endswith((".bak", ".new")) or x.startswith("_") for x in path.relative_to(self.out).parts):
+                    if selected is not None:
+                        try:
+                            info = json.loads(path.read_text(encoding="utf-8-sig"))
+                            if (info.get("what") or "maps") not in selected:
+                                continue
+                        except (ValueError, OSError, AttributeError):
+                            continue
                     reports.append(path)
         issues = 0
         for i in range(0, len(reports), 20):
@@ -87,14 +97,32 @@ class Taker:
             self.tell(f"Automatically converting exports {i+1}-{min(i+20, len(reports))} of {len(reports)}...")
             code, lines = self.run(P.python() + ["-B", str(HERE / "bw_auto_port.py"), "--take",
                                                 str(self.out)] + [str(p) for p in reports[i:i+20]])
+            pending = {p.relative_to(self.out).as_posix() for p in reports[i:i+20]}
+            for line in lines:
+                if not line.startswith("LIBRARY "):
+                    continue
+                row = json.loads(line[8:])
+                if row["source"] not in pending:
+                    continue
+                pending.remove(row["source"])
+                rows[row["source"]] = row
+                counts[row["state"]] += 1
+                counts["reused"] += int(row.get("reused", False))
+            for key in pending:
+                rows[key] = dict(source=key, state="Failed", item=Path(key).parent.name, kind="unknown",
+                                 detail="Interrupted or incomplete. Resume conversions to retry.")
+                counts["Failed"] += 1
+            if self.stopping or (i//20) % 10 == 0 or i+20 >= len(reports):
+                library.save(self.out, rows)
             if self.stopping:
                 return None
-            if code:
+            if code or pending:
                 issues += 1
                 self.tell(next((x for x in lines if x.startswith("ERROR ")), "Conversion failed"))
+        self.stats = ("{Converted} converted, {Review} with notes, {Failed} failed, {reused} reused.".format(**counts))
         return issues
 
-    def take(self):
+    def take(self, selected=None, resume=False):
         import blackwing_validate as validate
         import bw_game_mounts as mounts
         self.out = self.out.absolute()
@@ -102,13 +130,17 @@ class Taker:
         if any(part.lower() in ("steamapps", "cod25", "battle.net", "kronos", "zm_bo7_publish") for part in self.out.parts):
             raise ValueError("Select an output folder outside the game and publish folders.")
         self.out.mkdir(parents=True, exist_ok=True); failed = 0
-        for what in kinds(self.row):
+        if resume:
+            issues = self.convert_exports()
+            return "Stopped." if issues is None else self.stats
+        for what in (kinds(self.row) if selected is None else [k for k in ORDER if k in selected and k in self.row["what"]]):
             if not self.wait_for_room(): return "Stopped. Press Take Everything again to go on."
             self.tell("%s: looking for %s ..." % (self.row["name"], what))
             code, lines = self.run(find_cmd(self.row, what))
             names = [ln.split(" ", 1)[1].split("\t")[0] for ln in lines if ln.startswith(("ITEM ", "MAP "))]
             if code or not names:
                 why = next((ln[6:] for ln in lines if ln.startswith("ERROR ")), "nothing found" if not code else "error %s" % code)
+                failed += int(bool(code))
                 self.tell("%s: %s: %s" % (self.row["name"], what, why)); continue
             have = set(self.done.get(what, []))
             todo = [n for n in names if n not in have][: self.limit or None]
@@ -126,11 +158,11 @@ class Taker:
                         if not self.run(P.command(BASE, what, self.row["id"], [n], ON, 1, self.out, self.row["reader"] == "own"))[0]: good.append(n)
                 failed += len(part) - len(good)                        # not written down: tried again next time
                 if good: self.done.setdefault(what, []).extend(good); self.save()
-        issues = self.convert_exports()
+        issues = self.convert_exports(selected)
         if issues is None:
             return "Stopped. Press Take Everything again to resume."
         return (f"{self.row['name']}: exports and automatic conversion finished in {self.out}. "
-                f"{failed} export failures, {issues} conversion batches need review. Offline files only.")
+                f"{failed} export failures, {issues} conversion batches need review. {self.stats} Offline only.")
 
 
 def window(first=""):
@@ -146,24 +178,55 @@ def window(first=""):
     bar.pack(side="right", fill="y"); canvas.pack(fill="both", expand=True, padx=12); root.bind_all("<MouseWheel>", lambda e: canvas.yview_scroll(-e.delta // 120, "units"))
     buttons = []
 
-    def start(row, ask=True):
+    def start(row, ask=True, selected=None, resume=False):
+        if now[0] is not None:
+            return
         free = shutil.disk_usage(OUT.anchor).free >> 30
-        if ask and not messagebox.askokcancel("Take Everything", "Take everything from %s?\n\n%d GB are free. It stops by itself when %d GB are left." % (row["name"], free, KEEP_FREE >> 30), parent=root): return
+        if ask and selected is None and not resume and not messagebox.askokcancel("Take Everything", "Take everything from %s?\n\n%d GB are free. It stops by itself when %d GB are left." % (row["name"], free, KEEP_FREE >> 30), parent=root): return
         now[0] = t = Taker(row, tell=lambda s: q.put(("say", s)))
         for b in buttons: b.state(["disabled"])
         stop.state(["!disabled"])
 
         def work():
-            try: q.put(("end", t.take()))
+            try: q.put(("end", t.take(selected, resume)))
             except Exception as e:  # noqa: BLE001 - shown in the window
                 q.put(("end", "Stopped: %s" % e))
         threading.Thread(target=work, daemon=True).start()
 
+    def choose(row):
+        win = tk.Toplevel(root)
+        win.title("Choose categories | " + row["name"])
+        win.transient(root)
+        win.grab_set()
+        ttk.Label(win, text="Export and convert selected categories", padding=12).pack()
+        toggles = {}
+        for label, key in P.KINDS.items():
+            if key in row["what"]:
+                toggles[key] = tk.BooleanVar(win, False)
+                ttk.Checkbutton(win, text=label, variable=toggles[key]).pack(anchor="w", padx=14, pady=3)
+
+        def begin():
+            selected = {k for k, var in toggles.items() if var.get()}
+            if not selected:
+                return
+            win.destroy()
+            start(row, selected=selected)
+        ttk.Button(win, text="Export + Auto Convert", command=begin).pack(pady=12)
+
     def show(rows):
         for i, r in enumerate(rows):
-            ttk.Button(inner, text="Take Everything", command=lambda r=r: start(r)).grid(row=i, column=0, padx=(0, 12), pady=3, sticky="n")
-            buttons.append(inner.grid_slaves(row=i, column=0)[0])
-            ttk.Label(inner, text="%s\n%s%s" % (r["name"], ", ".join(r["what"]), "   " + r["why"] if r["why"] else ""), wraplength=600, justify="left").grid(row=i, column=1, sticky="w", pady=3)
+            frame = ttk.Frame(inner, padding=(6, 8))
+            frame.grid(row=i, column=0, sticky="ew")
+            ttk.Label(frame, text=r["name"], font=("Segoe UI", 11, "bold")).pack(anchor="w")
+            ttk.Label(frame, text=", ".join(r["what"]) + ("   " + r["why"] if r["why"] else ""), wraplength=700).pack(anchor="w")
+            for label, fn in (("Take Everything", lambda r=r: start(r)),
+                              ("Choose categories...", lambda r=r: choose(r)),
+                              ("Resume conversions", lambda r=r: start(r, resume=True)),
+                              ("Results", lambda r=r: library.window(root, OUT / r["id"], r["name"]))):
+                button = ttk.Button(frame, text=label, command=fn)
+                button.pack(side="left", padx=(0, 6), pady=4)
+                if label != "Results":
+                    buttons.append(button)
         go = next((r for r in rows if r["id"] == first), None)
         if go: start(go, ask=False); return                       # the click in the launcher was the one click
         status.configure(text="%d games can be read." % len(rows) if rows else "No installed game was found that can be read.")
