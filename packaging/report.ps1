@@ -62,7 +62,7 @@ if ($pk) {
     if (-not $iv) { $w.Add(("The installed map script has no pack date, so it is from a pack OLDER than 2026-12-07. This pack is from {0}: run INSTALL from this pack." -f $pk.version)) }
     elseif ([string]$iv -lt [string]$pk.version) { $w.Add(("The installed map script is from an OLDER pack ({0}) than this one ({1}): run INSTALL from this pack." -f $iv, $pk.version)) }
     elseif ([string]$iv -gt [string]$pk.version) { $w.Add(("This pack ({0}) is OLDER than what is installed ({1}): ask your friend for the newest pack." -f $pk.version, $iv)) }
-    foreach ($f in $pk.folders) { if (-not (Test-Path -LiteralPath (Join-Path $k ("mods\" + $f)))) { $w.Add(("Missing part of the map: mods\{0} is not installed. Run INSTALL again." -f $f)) } }
+    foreach ($f in @($pk.folders | Where-Object { $_ -ne "bw_map_list" -or -not (Test-Path -LiteralPath (Join-Path $k "mods\blackwing_menu")) })) { if (-not (Test-Path -LiteralPath (Join-Path $k ("mods\" + $f)))) { $w.Add(("Missing part of the map: mods\{0} is not installed. Run INSTALL again." -f $f)) } }
     $need = 0.0; try { $need = [double]$pk.memory_gb } catch {}
     $have = $os.TotalVirtualMemorySize / 1MB
     if ($need -gt 0 -and $have -lt $need) { $w.Add(("Memory: RAM + page file is {0:N1} GB, but this pack needs about {1:N0} GB. Make the Windows page file bigger (System > About > Advanced system settings > Performance > Virtual memory)." -f $have, $need)) }

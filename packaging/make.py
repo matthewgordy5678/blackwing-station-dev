@@ -19,7 +19,7 @@ import time
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TOOLS = os.path.normpath(os.path.join(HERE, '..', '..', 'tools'))
+TOOLS = next((p for p in (os.path.normpath(os.path.join(HERE, *up)) for up in (('..', '..', 'tools'), ('..', 'tools_src', 'tools'))) if os.path.isdir(p)), os.path.join(HERE, '..', 'tools_src', 'tools'))
 sys.path.insert(0, TOOLS)
 os.environ.setdefault('BW_HOLDING', 'I:/Blackwing_Work/toontown_share/holding')
 import own_map_pack as O  # noqa: E402
@@ -75,6 +75,7 @@ function Set-Store {
         if ($s -notmatch '^blackwing_[a-z0-9_]+$') { continue }
         $p = Join-Path $k $s; $b = Join-Path $storeBefore $s
         if (Test-Path $p) { New-Item -ItemType Directory -Force $storeBefore | Out-Null; if (Test-Path $b) { Remove-Item -Recurse -Force -LiteralPath $p -Confirm:$false } else { Move-Item -LiteralPath $p $b } }
+        New-Item -ItemType Directory -Force $storeBefore | Out-Null; New-Item -ItemType File -Force (Join-Path $storeBefore "$s.ours") | Out-Null
         Copy-Item -Recurse -LiteralPath (Join-Path $here "store\\$s") $p
     }
 }
@@ -83,8 +84,10 @@ function Reset-Store($r) {
     foreach ($s in @($r.store)) {
         if ($s -notmatch '^blackwing_[a-z0-9_]+$') { continue }
         $p = Join-Path $k $s; $b = Join-Path $storeBefore $s
-        if (Test-Path $p) { Remove-Item -Recurse -Force -LiteralPath $p -Confirm:$false }
+        $mark = Join-Path $storeBefore "$s.ours"                  # only what Set-Store really put in goes out
+        if ((Test-Path $mark) -or (Test-Path $b)) { if (Test-Path $p) { Remove-Item -Recurse -Force -LiteralPath $p -Confirm:$false } }
         if (Test-Path $b) { Move-Item -LiteralPath $b $p }
+        if (Test-Path $mark) { Remove-Item -Force -LiteralPath $mark -Confirm:$false }
     }
 }
 function Get-AudioBefore {''', 1),
@@ -95,7 +98,7 @@ function Get-AudioBefore {''', 1),
     ('audio = @($list.audio); menu =', 'audio = @($list.audio); store = @($list.store); menu =', 1),
     # every check that can stop runs BEFORE the earlier copy is taken out, so "Nothing was changed" is true (review of PR 17)
     ('$null = Remove-Ours\n$dll = Join-Path', '''foreach ($n in @($list.folders) + @($list.audio) + @($list.store)) { if ($n -and $n -notmatch '^(bw|blackwing)_[A-Za-z0-9_]+$') { Stop-Here "The package lists a name that is not allowed: $n. Nothing was changed." } }
-foreach ($f in $list.files) { if ($f.path -match '(^|[\\/])\.\.($|[\\/])|^[\\/]|:') { Stop-Here "The package lists a path that is not allowed: $($f.path). Nothing was changed." } }
+foreach ($f in $list.files) { if ($f.path -match '(^|[\\\\/])\\.\\.($|[\\\\/])|^[\\\\/]|:') { Stop-Here "The package lists a path that is not allowed: $($f.path). Nothing was changed." } }
 $mineNow = @(); if (Test-Path $note) { $mineNow = @(([IO.File]::ReadAllText($note) | ConvertFrom-Json).folders) }
 foreach ($x in @(Get-ChildItem -LiteralPath $keep -Filter "installed*.json" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -ne $note })) {
     $y = [IO.File]::ReadAllText($x.FullName) | ConvertFrom-Json
@@ -248,7 +251,9 @@ def menu_lua():
     nl = '\r\n' if '\r\n' in t else '\n'
     t = O.lite(t[:a] + '  -- OWN MAPS BEGIN (only Toontown Central, for friends)' + nl + '  local OWN = {' + nl + row + '  }' + nl + t[b:])
     bad = R.lua_error(t)
-    if bad:
+    if bad == 'not checked':
+        print('NOTE: lupa is missing, the menu file was not checked')
+    elif bad:
         raise SystemExit('menu file lua error: ' + str(bad))
     return t
 
@@ -284,6 +289,8 @@ def build(name, out, played, log=print):
                 n += 1
                 if O.sha(os.path.join(d, f)) != O.sha(q):
                     raise SystemExit('copy hash mismatch: ' + q)
+        if not n:
+            raise SystemExit('no files for %s: the package would be incomplete' % m)
         log('%-28s %3d files' % (m, n))
     for s in SOUNDS:
         shutil.copytree(KRONOS + '/Assets/Audio/' + s, os.path.join(files, 'audio', s))
@@ -301,7 +308,7 @@ def build(name, out, played, log=print):
     }, indent=4))
     level = json.loads(read(os.path.join(mods, LEVEL, 'mod.json')))['own_map']['zones']
     O.put(os.path.join(files, 'install.ps1'), installer().replace('\r\n', '\n').replace('\n', '\r\n'))
-    O.put(os.path.join(files, 'report.ps1'), O.REPORT.replace('\n', '\r\n'))
+    O.put(os.path.join(files, 'report.ps1'), O.REPORT.replace('foreach ($f in $pk.folders) {', 'foreach ($f in @($pk.folders | Where-Object { $_ -ne "bw_map_list" -or -not (Test-Path -LiteralPath (Join-Path $k "mods\\blackwing_menu")) })) {').replace('\n', '\r\n'))
     for n, a in (('INSTALL.cmd', ''), ('REMOVE.cmd', ' -Remove')):
         O.put(os.path.join(pack, n), O.CMD.format(a))
     O.put(os.path.join(pack, 'REPORT (after a crash).cmd'), O.CMD.format('').replace('install.ps1', 'report.ps1'))

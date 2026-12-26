@@ -119,6 +119,7 @@ function Set-Store {
         if ($s -notmatch '^blackwing_[a-z0-9_]+$') { continue }
         $p = Join-Path $k $s; $b = Join-Path $storeBefore $s
         if (Test-Path $p) { New-Item -ItemType Directory -Force $storeBefore | Out-Null; if (Test-Path $b) { Remove-Item -Recurse -Force -LiteralPath $p -Confirm:$false } else { Move-Item -LiteralPath $p $b } }
+        New-Item -ItemType Directory -Force $storeBefore | Out-Null; New-Item -ItemType File -Force (Join-Path $storeBefore "$s.ours") | Out-Null
         Copy-Item -Recurse -LiteralPath (Join-Path $here "store\$s") $p
     }
 }
@@ -127,8 +128,10 @@ function Reset-Store($r) {
     foreach ($s in @($r.store)) {
         if ($s -notmatch '^blackwing_[a-z0-9_]+$') { continue }
         $p = Join-Path $k $s; $b = Join-Path $storeBefore $s
-        if (Test-Path $p) { Remove-Item -Recurse -Force -LiteralPath $p -Confirm:$false }
+        $mark = Join-Path $storeBefore "$s.ours"                  # only what Set-Store really put in goes out
+        if ((Test-Path $mark) -or (Test-Path $b)) { if (Test-Path $p) { Remove-Item -Recurse -Force -LiteralPath $p -Confirm:$false } }
         if (Test-Path $b) { Move-Item -LiteralPath $b $p }
+        if (Test-Path $mark) { Remove-Item -Force -LiteralPath $mark -Confirm:$false }
     }
 }
 function Get-AudioBefore { Join-Path $keep ("audio_before_" + [IO.Path]::GetFileNameWithoutExtension($note)) }
@@ -255,7 +258,7 @@ foreach ($f in $list.files) {
     if ((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ne $f.sha256) { Stop-Here "A file is damaged: $($f.path). Download it again." }
 }
 foreach ($n in @($list.folders) + @($list.audio) + @($list.store)) { if ($n -and $n -notmatch '^(bw|blackwing)_[A-Za-z0-9_]+$') { Stop-Here "The package lists a name that is not allowed: $n. Nothing was changed." } }
-foreach ($f in $list.files) { if ($f.path -match '(^|[\/])\.\.($|[\/])|^[\/]|:') { Stop-Here "The package lists a path that is not allowed: $($f.path). Nothing was changed." } }
+foreach ($f in $list.files) { if ($f.path -match '(^|[\\/])\.\.($|[\\/])|^[\\/]|:') { Stop-Here "The package lists a path that is not allowed: $($f.path). Nothing was changed." } }
 $mineNow = @(); if (Test-Path $note) { $mineNow = @(([IO.File]::ReadAllText($note) | ConvertFrom-Json).folders) }
 foreach ($x in @(Get-ChildItem -LiteralPath $keep -Filter "installed*.json" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -ne $note })) {
     $y = [IO.File]::ReadAllText($x.FullName) | ConvertFrom-Json
