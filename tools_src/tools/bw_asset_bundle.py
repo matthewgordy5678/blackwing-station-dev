@@ -1,4 +1,4 @@
-﻿"""Private, file-only export batches. Never use a manifest as a list of paths to copy."""
+"""Private, file-only export batches. Never use a manifest as a list of paths to copy."""
 import json
 import uuid
 from pathlib import Path
@@ -28,10 +28,12 @@ def safe(path):
         raise ValueError("Linked file or directory in export: " + path.name)
 
 
-def inventory(batch):
+def inventory(batch, reports=None):
     safe(batch)
     items, files = [], []
-    for report in sorted(batch.glob("*/export_report.json")) + sorted(batch.glob("*/*/export_report.json")):
+    if reports is None:
+        reports = sorted(batch.glob("*/export_report.json")) + sorted(batch.glob("*/*/export_report.json"))
+    for report in reports:
         folder = report.parent
         if any(p.endswith((".bak", ".new")) or p == "_texture_cache" for p in folder.relative_to(batch).parts):
             continue
@@ -84,12 +86,35 @@ def finish(batch, game, kind, count):
     return len(items)
 
 
+def converted(batch):
+    root = batch / "_converted"
+    safe(root)
+    rows, files = [], []
+    for path in sorted(root.rglob("*")):
+        if "_work" in path.relative_to(root).parts:
+            continue
+        safe(path)
+        if not path.is_file() or path.suffix.lower() not in (
+                MODELS | PICTURES | AUDIO | {".json", ".gltf", ".bin", ".map_ents", ".mtl", ".seanim"}):
+            continue
+        rel = path.relative_to(batch)
+        rows.append(dict(path=rel.as_posix(), bytes=path.stat().st_size))
+        files.append((path, rel))
+    if not rows:
+        raise ValueError("No converted output.")
+    return rows, files
+
+
 def collect(batch):
     manifest = batch / MANIFEST
     try:
         safe(manifest)
         doc, files = inventory(batch)
-        if doc != json.loads(manifest.read_text(encoding="utf-8")):
+        wanted = json.loads(manifest.read_text(encoding="utf-8"))
+        if (batch / "_converted").exists() or "converted" in wanted:
+            doc["converted"], extra = converted(batch)
+            files.extend(extra)
+        if doc != wanted:
             raise ValueError("Bundle inventory changed. Export again.")
         return files + [(manifest, Path(MANIFEST))], []
     except (OSError, ValueError, TypeError) as exc:

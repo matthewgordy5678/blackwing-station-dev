@@ -63,7 +63,7 @@ class ExportPanel(ttk.Frame):
         self.sending = False
         actions = ttk.Frame(self)
         actions.pack(fill="x", padx=6, pady=3)
-        self.pack_button = ttk.Button(actions, text="Export + Stage", command=lambda: self.export(True))
+        self.pack_button = ttk.Button(actions, text="Export + Auto Convert", command=lambda: self.export(True))
         self.pack_button.pack(side="left")
         self.send_button = ttk.Button(actions, text="Send staged to Kronos...", command=self.send)
         self.send_button.pack(side="left", padx=6)
@@ -242,14 +242,20 @@ class ExportPanel(ttk.Frame):
         elif s.strip(): self.last = s.strip()
 
     def done(self, code):
-        what, self.proc = self.asked, None; self.bar.stop(); self.bar.configure(mode="determinate", value=1000 if code == 0 and what == "export" else 0)
+        what, self.proc = self.asked, None; self.bar.stop(); self.bar.configure(mode="determinate", value=1000 if code == 0 and what in ("export", "convert") else 0)
         if what == "stopped": self.say("Stopped.")
         elif code: self.say("Not finished: %s" % (V.redact(self.last) or "error %s" % code))
         elif what == "find": self.say("%d found%s. Pick %s, then Export." % (len(self.names), "" if KINDS[self.kind.get()] == "maps" else " (Ctrl or Shift for more than one)", "one" if KINDS[self.kind.get()] == "maps" else "what you want") if self.names else "Nothing found. Try another part of the name.")
+        elif self.pending and what == "export":
+            self.folder = str(self.pending[0])
+            self.state()
+            self.say("Exported. Converting automatically for offline use...")
+            self._start(python() + ["-B", str(self.base / "tools/bw_auto_port.py"), self.folder], "convert")
+            return
         elif self.pending:
             self.batch = self.pending[0]
             self.folder = str(self.batch)
-            self.say(f"Staged {self.pending[3]} {self.pending[2]} in {self.batch.name}. Private files only, not installed." + (" Warning: " + V.redact(self.last) if self.warned else ""))
+            self.say(f"Converted and staged {self.pending[3]} {self.pending[2]} in {self.batch.name}. Private files only, not installed." + (" Warning: " + V.redact(self.last) if self.warned else ""))
         else: self.say("Done. A copy for making things: not in BO7 yet, and private, because the art belongs to the game's maker." + ("  Note: " + V.redact(self.last) if self.warned else ""))
         self.state()
 
