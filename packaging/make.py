@@ -85,6 +85,7 @@ function Reset-Store($r) {
         if ($s -notmatch '^blackwing_[a-z0-9_]+$') { continue }
         $p = Join-Path $k $s; $b = Join-Path $storeBefore $s
         $mark = Join-Path $storeBefore "$s.ours"
+        if ($r.PSObject.Properties["store_marks"] -and -not (Test-Path $mark) -and -not (Test-Path $b)) { continue }   # the install stopped before it touched this one: it is yours
         if (Test-Path $p) { Remove-Item -Recurse -Force -LiteralPath $p -Confirm:$false }   # the install note names it, so it is ours: out even when an older pack left no marker
         if (Test-Path $b) { Move-Item -LiteralPath $b $p }
         if (Test-Path $mark) { Remove-Item -Force -LiteralPath $mark -Confirm:$false }
@@ -95,7 +96,7 @@ function Get-AudioBefore {''', 1),
     ('else { Clear-Placed $list.folders; Write-Host "Nothing of it is installed." }',
      'else { Clear-Placed $list.folders; Clear-Level; Write-Host "Nothing of it is installed." }', 1),
     ('Clear-Placed $list.folders\n$i = 0', 'Clear-Placed $list.folders\nClear-Level\nSet-Store\n$i = 0', 1),
-    ('audio = @($list.audio); menu =', 'audio = @($list.audio); store = @($list.store); menu =', 1),
+    ('audio = @($list.audio); menu =', 'audio = @($list.audio); store = @($list.store); store_marks = $true; menu =', 1),
     # every check that can stop runs BEFORE the earlier copy is taken out, so "Nothing was changed" is true (review of PR 17)
     ('$null = Remove-Ours\n$dll = Join-Path', '''foreach ($n in @($list.folders) + @($list.audio) + @($list.store)) { if ($n -and $n -notmatch '^(bw|blackwing)_[A-Za-z0-9_]+$') { Stop-Here "The package lists a name that is not allowed: $n. Nothing was changed." } }
 foreach ($f in $list.files) { if ($f.path -match '(^|[\\\\/])\\.\\.($|[\\\\/])|^[\\\\/]|:') { Stop-Here "The package lists a path that is not allowed: $($f.path). Nothing was changed." } }
@@ -110,18 +111,19 @@ foreach ($m in $mineNow) { $p = Join-Path $mods $m; if (Test-Path $p) { $freeNow
 if ($freeNow -lt $list.bytes + 2GB) { Stop-Here ("The disk with BO7 is too full: {0:N1} GB are needed. Nothing was changed." -f (($list.bytes + 2GB) / 1GB)) }
 $null = Remove-Ours
 $dll = Join-Path''', 1),
-    ('Write-Host "Checking the files..."\n', '''$smz0 = Join-Path $mods "stock_mod_zones"; $want0 = [version]"@@SMZ@@"; $have0 = $null
+    ('Write-Host "Checking the files..."\n', '''$smz0 = Join-Path $mods "stock_mod_zones"; $bundled = Test-Path (Join-Path $here "stock_mod_zones_by_its_maker\\d3dcompiler_47.dll"); $want0 = [version]"@@SMZ@@"; $have0 = $null
 if ((Test-Path (Join-Path $smz0 "mod.json")) -and (Test-Path (Join-Path $Game "cod25\\d3dcompiler_47.dll"))) {
     try { $have0 = [version](([IO.File]::ReadAllText((Join-Path $smz0 "mod.json")) | ConvertFrom-Json).version) } catch { $have0 = [version]"0.0" }
 }
-if ($null -eq $have0) {
+if (-not $bundled -and $null -eq $have0) {
     Big-Stop @("STOP. NOTHING WAS CHANGED.", "", "You are missing the mod  STOCK MOD ZONES  (version @@SMZ@@ or newer).", "Without it Black Ops 7 can not load this map.", "", "It is made by someone else, so it is not in this folder.", "HOW TO GET IT:", "@@SMZ_SOURCE@@", "", "When it is in, double-click INSTALL again.")
 }
-if ($have0 -lt $want0) {
+if (-not $bundled -and $have0 -lt $want0) {
     Big-Stop @("STOP. NOTHING WAS CHANGED.", "", "Your  STOCK MOD ZONES  is version $have0. This map needs @@SMZ@@ or newer.", "With an older one the map does not load.", "", "It is made by someone else, so it is not in this folder.", "HOW TO GET IT:", "@@SMZ_SOURCE@@", "", "When it is in, double-click INSTALL again.")
 }
 Write-Host "Checking the files..."
 ''', 1),
+    ('    $bad = Check-Gate $Map\n', '    $bad = @(Check-Gate $Map)\n    if (-not (Test-Path (Join-Path $mods "stock_mod_zones\\mod.json")) -or -not (Test-Path (Join-Path $Game "cod25\\d3dcompiler_47.dll"))) { $bad += "Stock Mod Zones is missing: run INSTALL again" }\n', 1),
     ('  If you stay in Ashes and are not moved to the map: see the READ ME.',
      '  The map loads by itself. If you land in a BO7 map instead: see the READ ME.', 1),
     ('Without it Black Ops 7 can not load our map. You would pick the map", "and just stay in Ashes of the Damned."',
@@ -294,6 +296,10 @@ def build(name, out, played, log=print):
         if not n:
             raise SystemExit('no files for %s: the package would be incomplete' % m)
         log('%-28s %3d files' % (m, n))
+    own = os.path.join(mods, 'blackwing_own_maps', 'mod.json')    # this pack's date, so REPORT does not call a fresh install old
+    j = json.loads(read(own))
+    j['pack_version'] = ver
+    O.put(own, json.dumps(j, indent=4))
     for s in SOUNDS:
         shutil.copytree(KRONOS + '/Assets/Audio/' + s, os.path.join(files, 'audio', s))
     for s in STORE:

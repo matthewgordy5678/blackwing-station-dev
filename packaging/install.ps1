@@ -129,6 +129,7 @@ function Reset-Store($r) {
         if ($s -notmatch '^blackwing_[a-z0-9_]+$') { continue }
         $p = Join-Path $k $s; $b = Join-Path $storeBefore $s
         $mark = Join-Path $storeBefore "$s.ours"
+        if ($r.PSObject.Properties["store_marks"] -and -not (Test-Path $mark) -and -not (Test-Path $b)) { continue }   # the install stopped before it touched this one: it is yours
         if (Test-Path $p) { Remove-Item -Recurse -Force -LiteralPath $p -Confirm:$false }   # the install note names it, so it is ours: out even when an older pack left no marker
         if (Test-Path $b) { Move-Item -LiteralPath $b $p }
         if (Test-Path $mark) { Remove-Item -Force -LiteralPath $mark -Confirm:$false }
@@ -238,17 +239,18 @@ if ($Switch -and $groups -and $prevNote -and $prevNote.PSObject.Properties["mode
     else { Restore-Setting $prevNote; foreach ($kk in "setting_key", "setting_prev", "setting_created") { $rec.Remove($kk) } }
     $rec["map"] = $Map
     Write-Text $note ($rec | ConvertTo-Json -Depth 6)
-    $bad = Check-Gate $Map
+    $bad = @(Check-Gate $Map)
+    if (-not (Test-Path (Join-Path $mods "stock_mod_zones\mod.json")) -or -not (Test-Path (Join-Path $Game "cod25\d3dcompiler_47.dll"))) { $bad += "Stock Mod Zones is missing: run INSTALL again" }
     Show-Result $bad @(("Map switched on: $Map" + $(if ($Map -eq "nacht") { " ($NachtVersion)" } else { "" })), ("Switched off: " + ($off -join ", ")), "Everyone in the lobby must have the SAME map switched on.")
 }
-$smz0 = Join-Path $mods "stock_mod_zones"; $want0 = [version]"4.51"; $have0 = $null
+$smz0 = Join-Path $mods "stock_mod_zones"; $bundled = Test-Path (Join-Path $here "stock_mod_zones_by_its_maker\d3dcompiler_47.dll"); $want0 = [version]"4.51"; $have0 = $null
 if ((Test-Path (Join-Path $smz0 "mod.json")) -and (Test-Path (Join-Path $Game "cod25\d3dcompiler_47.dll"))) {
     try { $have0 = [version](([IO.File]::ReadAllText((Join-Path $smz0 "mod.json")) | ConvertFrom-Json).version) } catch { $have0 = [version]"0.0" }
 }
-if ($null -eq $have0) {
+if (-not $bundled -and $null -eq $have0) {
     Big-Stop @("STOP. NOTHING WAS CHANGED.", "", "You are missing the mod  STOCK MOD ZONES  (version 4.51 or newer).", "Without it Black Ops 7 can not load this map.", "", "It is made by someone else, so it is not in this folder.", "HOW TO GET IT:", "Look for 'Stock Mod Zones' in the Kronos community (Kronos Discord / mod list).", "Take version 4.51 or newer and put it in the way its own README says.", "", "When it is in, double-click INSTALL again.")
 }
-if ($have0 -lt $want0) {
+if (-not $bundled -and $have0 -lt $want0) {
     Big-Stop @("STOP. NOTHING WAS CHANGED.", "", "Your  STOCK MOD ZONES  is version $have0. This map needs 4.51 or newer.", "With an older one the map does not load.", "", "It is made by someone else, so it is not in this folder.", "HOW TO GET IT:", "Look for 'Stock Mod Zones' in the Kronos community (Kronos Discord / mod list).", "Take version 4.51 or newer and put it in the way its own README says.", "", "When it is in, double-click INSTALL again.")
 }
 Write-Host "Checking the files..."
@@ -299,7 +301,7 @@ if (Test-Path $cfg) { Copy-Item -LiteralPath $cfg (Join-Path $keep ("mods_before
 $hasMenu = (Test-Path $menu) -and (Test-Path (Join-Path $here "for_blackwing_menu\$luaName"))
 $go = @($list.folders | Where-Object { -not ($hasMenu -and $_ -eq "bw_map_list") })
 if ($groups -and $Copy) { $oth = @(Other-Folders $Map); $go = @($go | Where-Object { $oth -notcontains $_ }) }          # -Copy: only the chosen map goes in
-$rec = @{ folders = $go; audio = @($list.audio); store = @($list.store); menu = [bool]$hasMenu; version = $list.version; loader = [bool]$need }
+$rec = @{ folders = $go; audio = @($list.audio); store = @($list.store); store_marks = $true; menu = [bool]$hasMenu; version = $list.version; loader = [bool]$need }
 if ($groups) { $rec["map"] = $Map; $rec["mode"] = $(if ($Copy) { "copy" } else { "gate" }); if ($Map -eq "nacht") { $s = Set-Setting $NachtVersion; foreach ($kk in $s.Keys) { $rec[$kk] = $s[$kk] } } }
 Write-Text $note ($rec | ConvertTo-Json -Depth 6)
 if ($need) {
