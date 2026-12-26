@@ -254,6 +254,8 @@ foreach ($f in $list.files) {
     if (-not (Test-Path -LiteralPath $p)) { Stop-Here "A file is missing: $($f.path). Download the whole folder again." }
     if ((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ne $f.sha256) { Stop-Here "A file is damaged: $($f.path). Download it again." }
 }
+foreach ($n in @($list.folders) + @($list.audio) + @($list.store)) { if ($n -and $n -notmatch '^(bw|blackwing)_[A-Za-z0-9_]+$') { Stop-Here "The package lists a name that is not allowed: $n. Nothing was changed." } }
+foreach ($f in $list.files) { if ($f.path -match '(^|[\/])\.\.($|[\/])|^[\/]|:') { Stop-Here "The package lists a path that is not allowed: $($f.path). Nothing was changed." } }
 $mineNow = @(); if (Test-Path $note) { $mineNow = @(([IO.File]::ReadAllText($note) | ConvertFrom-Json).folders) }
 foreach ($x in @(Get-ChildItem -LiteralPath $keep -Filter "installed*.json" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -ne $note })) {
     $y = [IO.File]::ReadAllText($x.FullName) | ConvertFrom-Json

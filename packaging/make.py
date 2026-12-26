@@ -94,7 +94,9 @@ function Get-AudioBefore {''', 1),
     ('Clear-Placed $list.folders\n$i = 0', 'Clear-Placed $list.folders\nClear-Level\nSet-Store\n$i = 0', 1),
     ('audio = @($list.audio); menu =', 'audio = @($list.audio); store = @($list.store); menu =', 1),
     # every check that can stop runs BEFORE the earlier copy is taken out, so "Nothing was changed" is true (review of PR 17)
-    ('$null = Remove-Ours\n$dll = Join-Path', '''$mineNow = @(); if (Test-Path $note) { $mineNow = @(([IO.File]::ReadAllText($note) | ConvertFrom-Json).folders) }
+    ('$null = Remove-Ours\n$dll = Join-Path', '''foreach ($n in @($list.folders) + @($list.audio) + @($list.store)) { if ($n -and $n -notmatch '^(bw|blackwing)_[A-Za-z0-9_]+$') { Stop-Here "The package lists a name that is not allowed: $n. Nothing was changed." } }
+foreach ($f in $list.files) { if ($f.path -match '(^|[\\/])\.\.($|[\\/])|^[\\/]|:') { Stop-Here "The package lists a path that is not allowed: $($f.path). Nothing was changed." } }
+$mineNow = @(); if (Test-Path $note) { $mineNow = @(([IO.File]::ReadAllText($note) | ConvertFrom-Json).folders) }
 foreach ($x in @(Get-ChildItem -LiteralPath $keep -Filter "installed*.json" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -ne $note })) {
     $y = [IO.File]::ReadAllText($x.FullName) | ConvertFrom-Json
     if (@($y.folders | Where-Object { $list.folders -contains $_ }).Count) { Stop-Here "Our other play-test package (guns or a map) is still in and has the same parts. Start its REMOVE first, then this INSTALL again. Nothing was changed." }
