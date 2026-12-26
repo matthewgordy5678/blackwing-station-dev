@@ -128,8 +128,8 @@ function Reset-Store($r) {
     foreach ($s in @($r.store)) {
         if ($s -notmatch '^blackwing_[a-z0-9_]+$') { continue }
         $p = Join-Path $k $s; $b = Join-Path $storeBefore $s
-        $mark = Join-Path $storeBefore "$s.ours"                  # only what Set-Store really put in goes out
-        if ((Test-Path $mark) -or (Test-Path $b)) { if (Test-Path $p) { Remove-Item -Recurse -Force -LiteralPath $p -Confirm:$false } }
+        $mark = Join-Path $storeBefore "$s.ours"
+        if (Test-Path $p) { Remove-Item -Recurse -Force -LiteralPath $p -Confirm:$false }   # the install note names it, so it is ours: out even when an older pack left no marker
         if (Test-Path $b) { Move-Item -LiteralPath $b $p }
         if (Test-Path $mark) { Remove-Item -Force -LiteralPath $mark -Confirm:$false }
     }
