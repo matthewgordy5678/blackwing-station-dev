@@ -743,9 +743,32 @@ class T(unittest.TestCase):
         self.assertEqual(self.tree(), self.before)
         put(self.mods, {'bw_class_guns/lua/bw_class_guns_post.lua': self.a.text(A.PAGE).replace('    aa = 1,', '    aa = 1,\n    bb = %d,' % n)})
         self.a.refresh()
-        self.assertIn('belongs to Gun bb', ' '.join(self.a.plan('my_gun')['say']))
-        self.do('install', 'my_gun')
-        self.assertNotIn('my_gun', CP.lua_codes(self.a.text(A.PAGE)), 'never one number for two guns')
+        self.assertIn('cannot go in', ' '.join(self.a.plan('my_gun')['say']),
+                      'bb has the number my_gun\'s name makes: the plan says so')
+        now = self.tree()
+        with self.assertRaises(A.Stop):
+            self.do('install', 'my_gun')
+        self.assertEqual(self.tree(), now, 'the install stops before anything is written')
+        s, p = self.a.text(A.SCRIPT), self.a.text(A.PAGE)
+        self.assertEqual((CP.gsc_codes(s), CP.lua_codes(p)), ({'aa': 1}, {'aa': 1, 'bb': n}),
+                         'never another number here: a friend sends only the number, and the host looks it up in its own list, '
+                         'so a number only this PC would give would hand the friend the wrong gun')
+
+    def test_a_taken_number_comes_back_without_rows(self):
+        """the number is made from the name, the same on every PC: when another gun has it, no rows come back and that gun is named —
+        never a different number only this PC would give"""
+        n = A.pick_code('my_gun')
+        s = '// BW_PICK_CODES begin\nbw_rg_pcodes()\n{\n    level.bw_rg_pc = [];\n    level.bw_rg_pc[%d] = "bb";\n}\n// BW_PICK_CODES end\n' % n
+        p = 'do\n  local CODES = {\n    bb = %d,\n  }\nend\n' % n
+        self.assertEqual(A.code_rows('my_gun', s, p), (None, 'bb'))
+
+    def test_no_number_free_comes_back_without_rows(self):
+        taken = {A.pick_code('my_gun'): 'bb'}
+        taken.update({c: 'g%d' % c for c in range(500, 1000) if c not in taken})
+        s = '// BW_PICK_CODES begin\nbw_rg_pcodes()\n{\n    level.bw_rg_pc = [];\n%s\n}\n// BW_PICK_CODES end\n' % '\n'.join(
+            '    level.bw_rg_pc[%d] = "%s";' % (c, g) for c, g in sorted(taken.items()))
+        p = 'do\n  local CODES = {\n%s\n  }\nend\n' % '\n'.join('    %s = %d,' % (g, c) for c, g in sorted(taken.items()))
+        self.assertEqual(A.code_rows('my_gun', s, p), (None, 'bb'), 'every number taken is the same answer as one taken: no rows, and the gun that has this one is named')
 
     def test_the_known_own_guns_have_different_numbers(self):
         ks = 'food_churner food_corncob food_drumstick sw_a280 sw_bowcaster sw_dc17 sw_dl44 sw_e11 sw_z6 t4_ppsh t5_ak47 t5_commando t6_an94 t6_blundergat t6_dsr50 t8_icr7 t8_paladin_hb50 ' \
