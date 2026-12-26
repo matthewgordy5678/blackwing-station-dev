@@ -1,0 +1,29 @@
+BO3 KINO (v1041 rebuild) ON C:  -  updated 10:58 ET 20 Dec (after the 10:57 crash)
+
+WHAT HAPPENED AT 10:55-10:57
+  The launch worked up to zone streaming: Stock Mod Zones served 53 zones, the zone list for zm_sat_firefly
+  took kmod_bw_kino_v1041_p01..p23 (32 entries, list full) and dropped p24..p53; the game accepted p01..p16
+  (10:57:22.0-23.0) and then crashed: 0x00001338 KERNELBASE.dll (cod25-cod.exe).
+  So the crash came from loading TOO MUCH at once (~16 zones accepted), not from a bad fastfile.
+
+WHAT I CHANGED NOW (10:58 ET, BO7 closed)
+  C:\BO7 Kronos\cod25\kronos\mods.json : only bw_kino_v1041_p01..p14 + the placement script bw_kino_v1041 stay ON
+  (14 zones = the most that has ever loaded in one session; 780 MB, 3,584 models, 48,764 placements).
+  p15..p53 are switched OFF (folders stay installed). Backup: C:\BO7 Kronos\Blackwing_Backups\
+  kino_v1041_load_C_20261220_032913\mods.json.after_53_enabled_1058
+
+WHAT TO DO
+  1. Launch Kronos from C:\BO7 Kronos.
+  2. Zombies -> map ASHES OF THE DAMNED (zm_sat_firefly)  - or the Kino der Toten stock row, same host map.
+  3. After spawn look for:  Blackwing: N of 62788 model(s) of kmod_bw_kino_tex placed
+     (only the ~48,764 placements of packs 01-14 can resolve; the rest are absent, harmless).
+  Expect PARTIAL Kino geometry (packs 01-14 = ~53% of unique geometry; walkways/rooms from 15+ will be missing).
+  If it loads, the next step is to find the largest zone count that survives (15? 18?) one launch at a time.
+  If it crashes again at ~p14, tell me and I go lower (e.g. 8 packs).
+
+LOGS
+  C:\BO7 Kronos\cod25\kronos\Logs\stock_mod_zones.log   (zone list, accepted ..., where it stops)
+  C:\BO7 Kronos\cod25\poi_reg.log
+Rollback of the whole load set (BO7 closed), from C:\BO7 Kronos\blackwing_bo7_prototype:
+  py -3 staged\kino_v1041_release_20261220\candidate_install\owner_go_rollback_load_20261220.py
+        "C:\BO7 Kronos\Blackwing_Backups\kino_v1041_load_C_20261220_032913" --apply

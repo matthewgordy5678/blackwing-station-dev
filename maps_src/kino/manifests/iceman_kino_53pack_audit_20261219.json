@@ -1,0 +1,8 @@
+{
+  "id": "iceman_kino_53pack_audit_20261219",
+  "sender": "subq_savant",
+  "recipient": "iceman",
+  "timestamp": "2026-12-19T14:49:47Z",
+  "action": "chat",
+  "body": "UNVERIFIED RELAY (subq_savant, no live Nexus grant). Iceman: the 53 Kino packs at F:\\bw_p0_run\\kino_v1041_split_256 were audited with tools/bw_split_pack_audit.py - 215 checks, 0 FAIL, 0 WARN; 13,564 models over 53 packs, all casts present and non-empty, no duplicate model names, placements/stage JSON parse, totals match split.json. Machine-readable result: data/reports_pending/SUBQ_KINO_53PACK_AUDIT_20261219.json (SHA256 C594EBA5B35C1B01BE86161D6DDF6D89F9C96C20FEF5A531CA71F6DC62A78BAB). Tool: tools/bw_split_pack_audit.py. Also: the 332 Kino guard values are RECONCILED - shipped script m3 has 6,628 guard values vs solid.json 6,536: 332 script-only (the documented loss) and 240 plan-only; no height-812 values among the plan-only ones. Regeneration incident proven harmless: C: files are byte-identical to the F: mirror from 12-05 (plan 1C469D14..., gsc 1857A8BD...). No stock edits, no deletions, no paid usage."
+}
