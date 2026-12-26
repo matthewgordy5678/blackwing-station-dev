@@ -4,6 +4,8 @@ launcher_config.json and exports/staged_launch_config.json (the previous one is 
 py -3.12 blackwing_launcher.pyw --check   runs the dry run without a window (exit code 1 = something failed)"""
 import json, os, shutil, subprocess, sys, threading, queue
 import tkinter as tk
+import datetime
+import tempfile
 import webbrowser
 from pathlib import Path
 from tkinter import ttk, filedialog
@@ -159,7 +161,48 @@ class Data:
         return [(o["id"], names[str(o["id"])], o.get("name")) for o in self.operators if not o.get("newer") and str(o.get("id")) in names and names[str(o["id"])] != o.get("name")]
 
 
-def dry_run(data, say):
+def record_selection(base, result):
+    """Persist only measured counts, never names, config or installation paths."""
+    base = Path(base).resolve()
+    logs = base / "exports" / "logs"
+    if logs.resolve() != logs:
+        raise OSError("Linked log folders are not supported")
+    record = {"passed": result["baseline"], "total": CLASS_BASELINE,
+              "newer": len(result["added"]), "ok": result["code"] == 0 and result["baseline"] == CLASS_BASELINE,
+              "when": datetime.datetime.now().astimezone().isoformat(timespec="seconds")}
+    logs.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=logs, delete=False) as temp:
+        temp.write((json.dumps(record, indent=2) + "\n").encode("utf-8"))
+    try:
+        os.replace(temp.name, logs / "last_class_selection.json")
+    finally:
+        Path(temp.name).unlink(missing_ok=True)
+
+
+def qa_reports_dir():
+    return BASE_DIR / "exports" / "qa_reports"
+
+
+def get_latest_qa_report_dir():
+    """-> the newest folder in exports/qa_reports that holds a report.md, or None. Reads only."""
+    try:
+        found = [(d.stat().st_mtime_ns, d.name, d) for d in qa_reports_dir().iterdir() if (d / "report.md").is_file()]
+    except OSError:
+        return None
+    return max(found)[2] if found else None
+
+
+def qa_python():
+    """the Python that runs the QA runner: the built exe is not one"""
+    if not getattr(sys, "frozen", False):
+        return [sys.executable]
+    if os.name == "nt" and shutil.which("py"):
+        return ["py", "-3.12"]
+    found = shutil.which("python3") or shutil.which("python")
+    return [found] if found else None
+
+
+def dry_run(data, say, *, record=False):
     """say(kind, text), kind = PASS FAIL WARN INFO. -> number of FAILs"""
     fails = 0
     def line(good, text, soft=False):
@@ -212,7 +255,12 @@ def dry_run(data, say):
             if d.get("error"):
                 line(False, "class selections: %s" % d["error"])
             else:
-                line(d["code"] == 0 and d["baseline"] == CLASS_BASELINE, "class selections: %d/%d, and %d newer operators pass too" % (d["baseline"], CLASS_BASELINE, len(d["added"])))
+                line(d["code"] == 0 and d["baseline"] == CLASS_BASELINE, "class selections: %d/%d, %d newer operators" % (d["baseline"], CLASS_BASELINE, len(d["added"])))
+                if record:
+                    try:
+                        record_selection(BASE_DIR, d)
+                    except OSError as exc:
+                        say("WARN", "Class result could not be saved: %s" % exc)
                 for i, who, wants in data.clashes(d.get("names", {})):
                     line(False, "number %d is %s in the game, but the manifest gives it to %s: that one needs a new number before it goes in" % (i, who, wants), soft=True)
         except (OSError, subprocess.TimeoutExpired) as e:
@@ -520,7 +568,66 @@ class Launcher:
         self.client_label = tk.Label(frame, text=self.data.config.get("kronos_client_dir") or "Kronos handoff folder not set",
                                      bg=U.BG, fg=U.DIM, anchor="w")
         self.client_label.pack(fill="x", padx=20)
+        tk.Label(frame, text="Health Check", bg=U.BG, fg=U.FG, font=("Segoe UI", 11, "bold")).pack(anchor="w", padx=20, pady=(18, 4))
+        qa = tk.Frame(frame, bg=U.BG)
+        qa.pack(fill="x", padx=16)
+        self.qa_button = updates._action(qa, "Run Unattended QA", self.run_qa)
+        self.qa_latest = updates._action(qa, "Open Latest QA Report", self.open_latest_qa)
+        self.qa_gui = tk.BooleanVar(frame, value=False)
+        ttk.Checkbutton(qa, text="Include GUI screenshots (--gui)", variable=self.qa_gui).pack(side="left", padx=8)
+        self.qa_status = tk.Label(frame, text="", bg=U.BG, fg=U.DIM, anchor="w")
+        self.qa_status.pack(fill="x", padx=20)
+        self.refresh_qa()
         return frame
+
+    def refresh_qa(self):
+        self.qa_latest.state(["!disabled" if get_latest_qa_report_dir() else "disabled"])
+
+    def open_latest_qa(self):
+        folder = get_latest_qa_report_dir()
+        if folder is None:
+            self.refresh_qa(); return
+        ok, why = validate.open_path(folder)
+        if not ok:
+            self.say(why, "bad")
+
+    def run_qa(self):
+        runner = BASE_DIR / "launcher_qa_runner.py"
+        python = qa_python()
+        if not runner.is_file():
+            messagebox.showerror("Run Unattended QA", "launcher_qa_runner.py is missing. It belongs next to the launcher:\n%s" % BASE_DIR, parent=self.root)
+            return
+        if python is None:
+            messagebox.showerror("Run Unattended QA", "Python 3.12 was not found. The QA runner needs it.", parent=self.root)
+            return
+        command = python + ["-B", str(runner)] + (["--gui"] if self.qa_gui.get() else [])
+        self.qa_button.state(["disabled"])
+        self.qa_status.configure(text="Running QA\u2026", fg=U.DIM)
+        def work():
+            try:
+                before = set(qa_reports_dir().glob("*"))
+                code = subprocess.run(command, cwd=BASE_DIR, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                      timeout=900, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode
+                new = [d for d in set(qa_reports_dir().glob("*")) - before if (d / "report.md").is_file()]
+                self.q.put(("qa", code, max(new, key=lambda d: d.stat().st_mtime_ns) if new else None))
+            except subprocess.TimeoutExpired:
+                self.q.put(("qa", "stopped after 15 minutes", None))
+            except Exception as exc:
+                self.q.put(("qa", str(exc), None))
+        threading.Thread(target=work, daemon=True).start()
+
+    def qa_done(self, code, folder):
+        self.qa_button.state(["!disabled"])
+        self.refresh_qa()
+        if folder is None:
+            text, colour = "FAIL: no report was written (%s)" % code, U.WARN
+        else:
+            text, colour = ("PASS" if code == 0 else "FAIL") + " (exit code %s)  \u00b7  %s" % (code, folder.name), U.GOOD if code == 0 else U.WARN
+            ok, why = validate.open_path(folder)
+            if not ok:
+                self.say(why, "bad")
+        self.qa_status.configure(text=text, fg=colour)
+        self.say("QA " + text, "good" if code == 0 else "bad")
 
     def open_exports(self):
         try:
@@ -646,6 +753,8 @@ class Launcher:
                 self.busy = False
                 self.send_button.state(["!disabled"])
                 self.say(m[2], "good" if m[1] else "bad")
+            elif m[0] == "qa":
+                self.qa_done(m[1], m[2])
             elif m[0] == "encoder":
                 self.encoder_result(m[1])
             elif m[0] == "line":
@@ -686,6 +795,20 @@ def main():
 if __name__ == "__main__":
     if "--smoke-updates" in sys.argv:
         sys.exit(updates.smoke(BASE_DIR))
+    if "--smoke-qa" in sys.argv:                                     # clicks Run Unattended QA once; exit 0 = it worked
+        import time
+        root, app = main()
+        try:
+            app.shell.show("settings"); root.update()
+            had = set(qa_reports_dir().glob("*/report.md"))
+            app.qa_button.invoke(); root.update()
+            busy, ticks, end = app.qa_button.instate(["disabled"]), 0, time.monotonic() + 960
+            while app.qa_button.instate(["disabled"]) and time.monotonic() < end:
+                root.update(); ticks += 1; time.sleep(.05)
+            new = set(qa_reports_dir().glob("*/report.md")) - had
+            sys.exit(0 if busy and ticks > 5 and new and app.qa_latest.instate(["!disabled"]) else 1)
+        finally:
+            root.destroy()
     if "--smoke-settings" in sys.argv:
         import time
         root, app = main()
@@ -710,5 +833,5 @@ if __name__ == "__main__":
         finally:
             root.destroy()
     if "--check" in sys.argv:
-        sys.exit(bool(dry_run(Data(), lambda k, t: print("%-5s %s" % (k, t)))))
+        sys.exit(bool(dry_run(Data(), lambda k, t: print("%-5s %s" % (k, t)), record=True)))
     main()[0].mainloop()
