@@ -1,0 +1,10 @@
+{
+    "name": "Blackwing own maps",
+    "author": "Blackwing",
+    "version": "1",
+    "type": "ui",
+    "requires": [
+        "stock_mod_zones"
+    ],
+    "description": "Original BO3 maps, made out of your own BO3, each on a stage of its own: The Giant, Harvest Feast, Nacht der Untoten, Kino der Toten, Blackwing Station, Mustafar, Yuletide of the Dead, Toontown. Offline and private matches."
+}

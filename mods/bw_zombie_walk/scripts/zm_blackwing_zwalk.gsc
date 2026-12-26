@@ -1,5 +1,6 @@
 #using scripts\common\utility;
 #using scripts\mp\zm\zm_utility;
+#using scripts\common\callbacks;
 
 // Blackwing ZOMBIE WALK 3 (12-24, owner: "the zombies like slide across the map"). Our own code.
 // WHY THEY SLIDE: our maps have no BO7 walk mesh, so the map script carries every zombie on an invisible mover (bw_a_mv). BO7's zombie thinks it
@@ -85,7 +86,9 @@ bwz_main()
         setdvar(@"bw_zwalk", "1");
     }
     setdvar(@"bw_zwalk_st", "waiting for carried zombies");
-    bwz_log("version", "version 3.1");
+    bwz_log("version", "version 3.2");
+    level.bwz_laid = level.bwz_z;
+    level callback::add(#"on_ai_killed", &bwz_died);
     level thread bwz_hurt();
     if (getdvar(@"bw_zwalk", "") == "2")
     {
@@ -130,6 +133,49 @@ bwz_main()
             level.bwz_a thread bwz_end(level.bwz_a.bw_a_mv);
         }
     }
+}
+
+// 12-25 owner: "once zombies die they stand up". An explosion kills without a death animation, BO7 only throws the loose body; on our maps that ends after
+// about 1.5 s and the corpse shows its last pose, walking. So the corpse is laid on its back while the loose body is still falling.
+bwz_died(params)
+{
+    if (!isdefined(self) || (!isdefined(level.bw_own) && !isdefined(level.bw_a_p)) || !isdefined(level.bwz_logd) || getdvar(@"bw_zdown", "") == "0")
+    {
+        return;
+    }
+    if (!istrue(self.forceragdollimmediate) && !istrue(self.do_immediate_ragdoll))
+    {
+        return;
+    }
+    self.bwz_bd = self.body;
+    if (!isdefined(self.bwz_bd))
+    {
+        self.bwz_bd = self getcorpseentity();
+    }
+    if (!isdefined(self.bwz_bd))
+    {
+        bwz_log("down_none", "a body to lay down was not there");
+        return;
+    }
+    self.bwz_bd.bwz_up = self.origin;
+    self.bwz_bd thread bwz_down();
+}
+
+// self = the corpse
+bwz_down()
+{
+    self endon(#"death");
+    self endon(#"entitydeleted");
+    wait 0.9;
+    if (!isdefined(self) || !isdefined(self.bwz_up))
+    {
+        return;
+    }
+    self.bwz_dr = "" + self isragdoll();
+    self.origin = self.bwz_up + (level.bwz_z, level.bwz_z, 9);
+    self.angles = (270, self.angles[1], level.bwz_z);
+    level.bwz_laid = level.bwz_laid + 1;
+    bwz_log("down", "bodies laid down: the first one, loose body still on " + self.bwz_dr + ", angles now " + self.angles);
 }
 
 // set = an animation set: reads its walk, run, sprint and crawl loops once: index, own speed, length. Some every frame, nobody waits for the rest
