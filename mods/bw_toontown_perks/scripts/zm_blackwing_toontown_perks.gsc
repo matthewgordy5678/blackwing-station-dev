@@ -36,6 +36,10 @@ bwtp_main()
         waitframe();
     }
     waitframe();
+    setdvar("bw_ttp_load", "0");                                 // nothing of an earlier match stays on the screen
+    setdvar("bw_ttp_bo", "");
+    setdvar("bw_ttp_n", "0");
+    setdvar("bw_ttp_hud", "");
     if (!utility::iszm() || getdvar(@"bw_ttp", "") == "0")
     {
         return;
@@ -566,6 +570,8 @@ bwtp_cnext()
 bwtp_cfloor(room, count, lvl)
 {
     level.bwtp_cr = room;
+    level.bwtp_cc = count;
+    level.bwtp_cv = lvl;
     bwtp_cmove(level.bwtp_ro[room + "_in_front"], level.bwtp_ro[room + "_middle"]);
     wait 2;
     if (isdefined(level.bwto_squad))
@@ -573,7 +579,7 @@ bwtp_cfloor(room, count, lvl)
         level.bwtp_yw = vectortoangles(level.bwtp_ro[level.bwtp_cr + "_out"] - level.bwtp_ro[level.bwtp_cr + "_in"]);
         level.bwto_squad_left = undefined;
         level.bwto_squad_done = undefined;
-        level thread [[ level.bwto_squad ]](level.bwtp_ro[room + "_middle"], level.bwtp_yw[1], level.bwtp_cl[room], level.bwtp_cw[room], count, lvl);
+        level thread [[ level.bwto_squad ]](level.bwtp_ro[level.bwtp_cr + "_middle"], level.bwtp_yw[1], level.bwtp_cl[level.bwtp_cr], level.bwtp_cw[level.bwtp_cr], level.bwtp_cc, level.bwtp_cv);
         wait 1;
         while (isdefined(level.bwto_squad_left) && level.bwto_squad_left > level.bwtp_z && !(isdefined(level.bwto_squad_done) && level.bwto_squad_done > level.bwtp_z) && bwtp_cin(level.bwtp_z) > level.bwtp_z)
         {
@@ -867,6 +873,7 @@ bwtp_ride(here)
         self.bwtp_ca = spawn("script_model", bwtp_lane(self.bwtp_r1, 170, 70));
         self.bwtp_ca.angles = self.bwtp_r1.angles + (level.bwtp_z, 90, level.bwtp_z);
         self.bwtp_ca setmodel("bw_tt_trolley");
+        self.bwtp_ca thread bwtp_cargone();
         self.bwtp_ca notsolid();
         self.bwtp_ca moveto(bwtp_lane(self.bwtp_r1, level.bwtp_z, 70), 0.7);
     }
@@ -908,6 +915,17 @@ bwtp_ride(here)
     }
     self.bwtp_to = undefined;
     self.bwtp_rd = undefined;
+}
+
+// self = a trolley. The ride takes about 2 s
+bwtp_cargone()
+{
+    self endon(#"death");
+    wait 4;
+    if (isdefined(self))
+    {
+        self delete();
+    }
 }
 
 // a point in front of a stop: along = to its left, out = away from the post
@@ -1960,9 +1978,14 @@ bwtp_damage(ds)
             if (p.bwtp_hn >= level.bwtp_n["zap_every"])
             {
                 p.bwtp_hn = level.bwtp_z;
-                p.bwtp_zf = self.origin;
-                p.bwtp_zz = self;
-                p thread bwtp_zap();
+                if (!isdefined(p.bwtp_zq) || p.bwtp_zq.size == level.bwtp_z)
+                {
+                    p.bwtp_zq = [];
+                    p.bwtp_zw = [];
+                    p thread bwtp_zap();
+                }
+                p.bwtp_zw[p.bwtp_zq.size] = self.origin;
+                p.bwtp_zq[p.bwtp_zq.size] = self;
             }
         }
         if (isdefined(self.health) && d >= self.health)
@@ -2174,11 +2197,24 @@ bwtp_land(secs)
     self delete();
 }
 
-// self = player; bwtp_zf = where, bwtp_zz = the one that was hit
+// self = player; bwtp_zw = where, bwtp_zq = the ones that were hit
 bwtp_zap()
 {
     self endon(#"disconnect");
     waitframe();                                                 // not inside the damage of the first one
+    q = self.bwtp_zq;
+    w = self.bwtp_zw;
+    self.bwtp_zq = [];
+    for (i = level.bwtp_z; i < q.size; i++)
+    {
+        self.bwtp_zz = q[i];
+        self.bwtp_zf = w[i];
+        self bwtp_zap_one();
+    }
+}
+
+bwtp_zap_one()
+{
     level bwtp_sound("zap", self.bwtp_zf);
     self bwtp_near(self.bwtp_zf, level.bwtp_n["zap_range"]);
     n = level.bwtp_z;
