@@ -1,0 +1,11 @@
+{
+  "name": "zm_prototype 3",
+  "author": "Blackwing",
+  "version": "1",
+  "type": "script",
+  "requires": [
+    "stock_mod_zones"
+  ],
+  "zone_load": "per_map",
+  "description": "Custom zone made with the Blackwing Custom FF Maker from local BO3 map export: 4 model(s) (bw_nacht_03_01, bw_nacht_03_02, bw_nacht_03_03, bw_nacht_03_04). Its mod.ff is served by Stock Mod Zones as kmod_bw_nacht_03, per map. Visual only: no collision."
+}
