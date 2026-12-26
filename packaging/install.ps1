@@ -254,6 +254,13 @@ foreach ($f in $list.files) {
     if (-not (Test-Path -LiteralPath $p)) { Stop-Here "A file is missing: $($f.path). Download the whole folder again." }
     if ((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ne $f.sha256) { Stop-Here "A file is damaged: $($f.path). Download it again." }
 }
+$mineNow = @(); if (Test-Path $note) { $mineNow = @(([IO.File]::ReadAllText($note) | ConvertFrom-Json).folders) }
+foreach ($x in @(Get-ChildItem -LiteralPath $keep -Filter "installed*.json" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -ne $note })) {
+    $y = [IO.File]::ReadAllText($x.FullName) | ConvertFrom-Json
+    if (@($y.folders | Where-Object { $list.folders -contains $_ }).Count) { Stop-Here "Our other play-test package (guns or a map) is still in and has the same parts. Start its REMOVE first, then this INSTALL again. Nothing was changed." }
+}
+foreach ($m in $list.folders) { if (($mineNow -notcontains $m) -and (Test-Path (Join-Path $mods $m))) { Stop-Here "The mod folder $m is already there and is not from this play test. Nothing was changed." } }
+if (-not $mineNow.Count -and (Get-PSDrive ((Resolve-Path $mods).Drive.Name)).Free -lt $list.bytes + 2GB) { Stop-Here ("The disk with BO7 is too full: {0:N1} GB are needed. Nothing was changed." -f (($list.bytes + 2GB) / 1GB)) }
 $null = Remove-Ours
 $dll = Join-Path $Game "cod25\d3dcompiler_47.dll"; $smz = Join-Path $mods "stock_mod_zones"; $by = Join-Path $here "stock_mod_zones_by_its_maker"
 $need = -not (Test-Path (Join-Path $smz "mod.json")) -or -not (Test-Path $dll)

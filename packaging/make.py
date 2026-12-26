@@ -93,6 +93,16 @@ function Get-AudioBefore {''', 1),
      'else { Clear-Placed $list.folders; Clear-Level; Write-Host "Nothing of it is installed." }', 1),
     ('Clear-Placed $list.folders\n$i = 0', 'Clear-Placed $list.folders\nClear-Level\nSet-Store\n$i = 0', 1),
     ('audio = @($list.audio); menu =', 'audio = @($list.audio); store = @($list.store); menu =', 1),
+    # every check that can stop runs BEFORE the earlier copy is taken out, so "Nothing was changed" is true (review of PR 17)
+    ('$null = Remove-Ours\n$dll = Join-Path', '''$mineNow = @(); if (Test-Path $note) { $mineNow = @(([IO.File]::ReadAllText($note) | ConvertFrom-Json).folders) }
+foreach ($x in @(Get-ChildItem -LiteralPath $keep -Filter "installed*.json" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -ne $note })) {
+    $y = [IO.File]::ReadAllText($x.FullName) | ConvertFrom-Json
+    if (@($y.folders | Where-Object { $list.folders -contains $_ }).Count) { Stop-Here "Our other play-test package (guns or a map) is still in and has the same parts. Start its REMOVE first, then this INSTALL again. Nothing was changed." }
+}
+foreach ($m in $list.folders) { if (($mineNow -notcontains $m) -and (Test-Path (Join-Path $mods $m))) { Stop-Here "The mod folder $m is already there and is not from this play test. Nothing was changed." } }
+if (-not $mineNow.Count -and (Get-PSDrive ((Resolve-Path $mods).Drive.Name)).Free -lt $list.bytes + 2GB) { Stop-Here ("The disk with BO7 is too full: {0:N1} GB are needed. Nothing was changed." -f (($list.bytes + 2GB) / 1GB)) }
+$null = Remove-Ours
+$dll = Join-Path''', 1),
     ('Write-Host "Checking the files..."\n', '''$smz0 = Join-Path $mods "stock_mod_zones"; $want0 = [version]"@@SMZ@@"; $have0 = $null
 if ((Test-Path (Join-Path $smz0 "mod.json")) -and (Test-Path (Join-Path $Game "cod25\\d3dcompiler_47.dll"))) {
     try { $have0 = [version](([IO.File]::ReadAllText((Join-Path $smz0 "mod.json")) | ConvertFrom-Json).version) } catch { $have0 = [version]"0.0" }
