@@ -1,0 +1,714 @@
+"""blackwing_launcher.pyw - Blackwing Station desktop launcher, milestone 1.   Start: py -3.12 blackwing_launcher.pyw
+Files only. It reads the registry and the manifests and never writes to them. It writes two files of its own:
+launcher_config.json and exports/staged_launch_config.json (the previous one is kept as .bak). It does not start BO7 yet.
+py -3.12 blackwing_launcher.pyw --check   runs the dry run without a window (exit code 1 = something failed)"""
+import json, os, shutil, subprocess, sys, threading, queue
+import tkinter as tk
+import webbrowser
+from pathlib import Path
+from tkinter import ttk, filedialog
+from tkinter import messagebox
+
+BASE_DIR = BASE = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
+if sys.platform == "darwin" and BASE.name == "MacOS" and BASE.parent.name == "Contents":
+    BASE_DIR = BASE = BASE.parents[2]
+if not getattr(sys, "frozen", False):
+    sys.path.insert(0, str(BASE / "tools"))
+import bw_launcher_updates as updates
+import blackwing_validate as validate
+import bw_launcher_handoff as handoff
+if getattr(sys, "frozen", False):
+    from build_info import BUILD_VERSION, BUILD_DATE, GIT_COMMIT
+else:
+    BUILD_VERSION, BUILD_DATE, GIT_COMMIT = "dev (unfrozen)", "", ""
+import bw_ui as U                                                    # the one shared look of the Blackwing tools
+CONFIG = BASE / "launcher_config.json"
+STAGED = BASE / "exports" / "staged_launch_config.json"
+# where the lists live in this project; launcher_config.json "paths" can point somewhere else
+PATHS = {
+    "registry": "data/host_map_registry.json",
+    "operators": "staged/dev_error_1224/operator_check/operator_manifest.json",
+    "extra_operators": "staged/quad_grievous_1224/operator_manifest.json",
+    "rig_results": "staged/quad_grievous_1224/rig-results.json",
+    "saber": "staged/saber_crystals_1224/work/m1/zm_outbreak_saber_held_cyan/weapon_manifest.json",
+    "class_test": "tools/bw_launcher_selection.py",
+    "portraits": "H:/BO7 Kronos/cod25/kronos/mods/blackwing_menu/images",
+}
+CLASS_BASELINE = 738
+CRYSTALS = ("fire", "cryo", "shock", "toxic", "void", "vampiric", "kinetic", "unstable")
+MODES = ("zombies", "extinction_preservation", "extinction_to_zombies", "ewok_hunt", "bounty_hunter")
+# key: (label, files that prove an install, file endings that prove an export folder)
+GAMES = {
+    "bo3": ("Call of Duty: Black Ops III", ("BlackOps3.exe", "bin/modtools.exe", "map_source"), ()),
+    "ghosts": ("Call of Duty: Ghosts", ("iw6sp64_ship.exe", "iw6mp64_ship.exe"), (".cast", ".semodel", ".xmodel_bin", ".gltf", ".obj", ".map")),
+    "halo_mcc": ("Halo: The Master Chief Collection", ("MCCLauncher.exe", "mcclauncher.exe"), (".gltf", ".glb", ".obj")),
+    "ttcc": ("Toontown: Corporate Clash", ("CorporateClash.exe",), (".bam", ".egg", ".mf", ".gltf", ".glb", ".obj")),
+    "star_wars": ("Star Wars (Battlefront II / LEGO)", ("GameData/BattlefrontII.exe", "BattlefrontII.exe", "LEGOStarWarsSaga.exe"), (".lvl", ".msh", ".gltf", ".glb", ".obj", ".cast")),
+}
+
+
+def load(path, fallback):
+    """-> (data, error text)"""
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8-sig")), ""
+    except FileNotFoundError:
+        return fallback, "not found: %s" % path
+    except (OSError, ValueError) as e:
+        return fallback, "can not be read: %s (%s)" % (path, e)
+
+
+def save(path, data):
+    """whole or not at all"""
+    path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)
+    new = path.with_name(path.name + ".new")
+    new.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(new, path)
+
+
+def mounted(key, folder):
+    """-> (state, why): the folder must hold the game's own files or an export, not only exist"""
+    if not folder or not os.path.isdir(folder):
+        return False, "no folder chosen" if not folder else "folder is gone"
+    _label, proofs, ends = GAMES[key]
+    for p in proofs:
+        if os.path.exists(os.path.join(folder, p)):
+            return True, "found " + p
+    root, seen = Path(folder), 0
+    for a, dirs, files in os.walk(folder):
+        if len(Path(a).relative_to(root).parts) >= 5:
+            dirs[:] = []
+        for f in files:
+            seen += 1
+            if ends and f.lower().endswith(ends):
+                return True, "found export " + f
+        if seen > 20000:
+            break
+    return False, "none of its files are in there"
+
+
+class Data:
+    def __init__(self):
+        self.config, _ = load(CONFIG, {})
+        if not isinstance(self.config, dict):
+            self.config = {}
+        self.config.setdefault("mounted_games", {}); self.config.setdefault("hud_theme", "default")
+        self.config.setdefault("bo7_client_exe", ""); self.config.setdefault("paths", {})
+        self.problems = []
+        self.registry = self.read("registry", {"entries": []})
+        self.entries = [e for e in self.registry.get("entries", []) if isinstance(e, dict)]
+        self.operators, have = [], set()
+        for name in ("operators", "extra_operators"):                 # each manifest names its pictures from its own folder
+            for o in self.read(name, {"operators": []}).get("operators", []):
+                if o.get("id") not in have:
+                    have.add(o.get("id")); self.operators.append(dict(o, home=self.path(name).parent))
+        self.rig_rows = self.read("rig_results", {"results": []}).get("results", [])      # the body has an id, the four sabers only a name
+        self.rigs = {r["id"]: r for r in self.rig_rows if r.get("id") is not None}
+        self.saber = self.read("saber", {})
+
+    def path(self, name):
+        p = Path(self.config["paths"].get(name) or PATHS[name])
+        return p if p.is_absolute() else BASE / p
+
+    def read(self, name, fallback):
+        d, err = load(self.path(name), fallback)
+        if err:
+            self.problems.append("%s %s" % (name, err))
+        return d if isinstance(d, dict) else fallback
+
+    def guns(self):
+        """the Armory tool's own answer per gun: hands, sound and effects as they really are"""
+        import bw_armory_core as A
+        arm = A.Armory()
+        out = []
+        for g in arm.refresh():
+            out.append({"key": g["key"], "name": g["name"], "tab": g["tab"], "state": g["state"], "image": g["image"], "badges": arm.has(g["key"])})
+        return out, arm.problem
+
+    def rig(self, op):
+        r = self.rigs.get(op.get("id"))
+        if op.get("newer"):
+            return "not in manifest"
+        if r:
+            return "rig OK" if not r.get("issues") else "%d rig issue(s)" % len(r["issues"])
+        return "rig checked" if (op.get("frontend") or {}).get("rig_checked") else "no rig result"
+
+    def portrait(self, op):
+        n = op.get("hud_portrait")
+        p = self.path("portraits") / ("%s.png" % n) if n else None
+        own = Path(op.get("home", BASE)) / "dds" / "portrait.png" if op.get("id") in self.rigs and not op.get("newer") else None      # a body that is not in the game yet brings its own
+        return next((x for x in (p, own) if x and x.is_file()), None)
+
+    def selection(self):
+        """the class selection test in a Python that has what it needs -> its answer"""
+        interpreter = ["py", "-3.12"] if os.name == "nt" else ["python3"]
+        r = subprocess.run(interpreter + ["-B", str(self.path("class_test"))], cwd=BASE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        try:
+            return dict(json.loads(r.stdout.strip().splitlines()[-1]), code=r.returncode)
+        except (ValueError, IndexError):
+            return {"error": (r.stderr.strip().splitlines() or ["no answer"])[-1][:200]}
+
+    def newer(self, selection=None):
+        """operators of the game's menu that the manifest does not know yet"""
+        have = {(o.get("id"), o.get("name")) for o in self.operators}
+        result = selection if selection is not None else self.selection()
+        return [{"id": int(i), "name": n, "active": True, "home": BASE, "newer": True} for i, n in sorted(result.get("names", {}).items(), key=lambda x: int(x[0])) if (int(i), n) not in have]
+
+    def clashes(self, names):
+        """[(number, who has it in the game, who wants it)]: a waiting operator whose number the game gave to somebody else"""
+        return [(o["id"], names[str(o["id"])], o.get("name")) for o in self.operators if not o.get("newer") and str(o.get("id")) in names and names[str(o["id"])] != o.get("name")]
+
+
+def dry_run(data, say):
+    """say(kind, text), kind = PASS FAIL WARN INFO. -> number of FAILs"""
+    fails = 0
+    def line(good, text, soft=False):
+        nonlocal fails
+        fails += not good and not soft
+        say("PASS" if good else "WARN" if soft else "FAIL", text)
+    for p in data.problems:
+        line(False, p)
+    try:
+        import bw_host_registry as R
+        errs = R.validate_registry(data.path("registry"))
+        line(not errs, "registry: %d map slots, no doubled ids" % len(data.entries) if not errs else "registry: %d problem(s)" % len(errs))
+        for e in errs[:20]:
+            say("FAIL", "   " + e)
+    except ImportError as e:
+        line(False, "registry check can not run: %s" % e)
+    built = sum((BASE / e.get("output_folder", "?")).is_dir() for e in data.entries)
+    say("INFO", "map output folders on disk: %d of %d (a slot without one is only registered)" % (built, len(data.entries)))
+    missing, wrong, n = [], [], 0
+    for o in data.operators:
+        for f in ("hud_portrait_dds", "scorecard_icon_dds"):
+            d = o.get(f)
+            if not isinstance(d, dict) or not d.get("file"):
+                continue
+            n += 1
+            p = o["home"] / d["file"]
+            if not p.is_file():
+                missing.append(d["file"])
+            else:
+                with open(p, "rb") as h:
+                    if h.read(4) != b"DDS ":
+                        wrong.append(d["file"])
+    line(not missing and not wrong, "DDS pictures: %d checked, %d missing, %d not a DDS file" % (n, len(missing), len(wrong)))
+    for x in (missing + wrong)[:8]:
+        say("FAIL", "   " + x)
+    noface = [o for o in data.operators if o.get("active") and o.get("hud_portrait") and not data.portrait(o)]
+    line(not noface, "portraits of switched-on operators: %d missing" % len(noface), soft=True)
+    bad = [r for r in data.rig_rows if r.get("issues")]
+    line(bool(data.rig_rows) and not bad, "rig results: %d models, %d with issues" % (len(data.rig_rows), len(bad)))
+    presets = ((data.saber.get("elemental_variant") or {}).get("presets") or {})
+    gone = [c for c in CRYSTALS if c not in presets]
+    line(not gone, "lightsaber crystals: all 8 there" if not gone else "lightsaber crystals missing: " + ", ".join(gone))
+    t = data.path("class_test")
+    if not t.is_file():
+        line(False, "class selection test not found: %s" % t)
+    else:
+        say("INFO", "class selection test runs, this takes a moment...")
+        try:
+            d = data.selection()
+            if d.get("error"):
+                line(False, "class selections: %s" % d["error"])
+            else:
+                line(d["code"] == 0 and d["baseline"] == CLASS_BASELINE, "class selections: %d/%d, and %d newer operators pass too" % (d["baseline"], CLASS_BASELINE, len(d["added"])))
+                for i, who, wants in data.clashes(d.get("names", {})):
+                    line(False, "number %d is %s in the game, but the manifest gives it to %s: that one needs a new number before it goes in" % (i, who, wants), soft=True)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            line(False, "class selection test did not finish: %s" % e)
+    say("FAIL" if fails else "PASS", "RESULT: %s" % ("%d check(s) failed" % fails if fails else "all checks passed"))
+    return fails
+
+
+SOURCES = {"bo3": "Black Ops III", "iw6": "Ghosts", "ttcc": "Toontown", "swbf2_2005": "Battlefront II (2005)", "swbf2": "Battlefront II", "bo7": "Black Ops 7"}
+MODE_NAMES = {"zombies": "Zombies", "extinction_preservation": "Extinction", "extinction_to_zombies": "Extinction to Zombies", "ewok_hunt": "Ewok Hunt", "bounty_hunter": "Bounty Hunter"}
+STATES = {"in": ("in the game", "good"), "out": ("not on the list", "warn"), "packoff": ("pack is off", "warn"), "ready": ("built, not in", "info"), "converted": ("converted", "info"), "none": ("no pack", "dim")}
+
+
+class Launcher:
+    """the window, made of the shared Blackwing parts (tools/bw_ui.py) like the other tools"""
+
+    def __init__(self, root):
+        self.root, self.data, self.q, self.busy = root, Data(), queue.Queue(), False
+        self.guns, self.entry, self.op, self.gun, self.pics, self.faces = [], None, None, None, {}, []
+        self.gun_word, self.op_word = "", ""
+        c = self.data.config
+        self.hud = tk.StringVar(root, c["hud_theme"]); self.crystal = tk.StringVar(root, c.get("elemental_variant", CRYSTALS[0]))
+        self.mode, self.gun_show, self.op_show = tk.StringVar(root, "All modes"), tk.StringVar(root, "All guns"), tk.StringVar(root, "In the game")
+        self.shell = U.Shell(root, "Launcher", [("games", "Games", self.games_page), ("maps", "Maps & Modes", self.maps_page), ("armory", "Armory", self.armory_page),
+                                                ("operators", "Operators", self.ops_page), ("settings", "Settings", self.settings_page),
+                                                ("log", "Check log", self.log_page)])
+        banner = tk.Frame(self.shell.body, bg=U.SIDE)
+        banner.pack(fill="x", before=self.shell.body.pack_slaves()[0])
+        self.updates = updates.UpdateBadge(banner, BUILD_VERSION, lambda: c.get("releases_url") or updates.DEFAULT_URL,
+                                           self.say, base=BASE_DIR, config=c)
+        self.updates.pack(side="right", padx=8, pady=4)
+        self._dismissed_update_tags = self.updates._dismissed_update_tags
+        U.Button(banner, text="Latest Log", kind="ghost", command=self.latest_log).pack(side="right")
+        U.Button(banner, text="Releases", kind="ghost", command=self.open_releases).pack(side="right")
+        stamp = f"Blackwing Station  ·  {BUILD_VERSION}"
+        if BUILD_DATE:
+            stamp += f"  ·  {BUILD_DATE} ({GIT_COMMIT})"
+        tk.Label(banner, text=stamp, bg=U.SIDE, fg=U.DIM, anchor="w").pack(side="left", padx=16, fill="x", expand=True)
+        if c.get("check_updates_on_startup", False) is True and "--smoke-settings" not in sys.argv:
+            root.after_idle(self.updates.check)
+        bar = tk.Frame(self.shell.body, bg=U.SIDE); bar.pack(side="bottom", fill="x", before=self.shell.body.pack_slaves()[0])
+        self.check = U.Button(bar, text="Dry-Run / Validate", kind="primary", command=self.run_check); self.check.pack(side="right", padx=(8, 22), pady=10)
+        U.Button(bar, text="Stage config", kind="soft", command=self.stage).pack(side="right", pady=10)
+        self.picked = tk.Label(bar, bg=U.SIDE, fg=U.DIM, anchor="w"); self.picked.pack(side="left", fill="x", expand=True, padx=26)
+        self.send_button = U.Button(bar, text="Send to Kronos", kind="soft", command=self.send_map)
+        self.shell.on_show = self.page_changed
+        self.summary(); self.say("Files only. BO7 is not started from here yet.")
+        threading.Thread(target=self.load_live, daemon=True).start()
+        root.after(100, self.pump)
+
+    def say(self, text, kind="dim"):
+        self.said = text; self.shell.console.say(text, kind)
+
+    def open_releases(self):
+        try:
+            repo = updates.repository(self.updates.url())
+            webbrowser.open("https://github.com/" + repo + "/releases")
+        except (ValueError, TypeError, OSError) as exc:
+            self.say(str(exc), "bad")
+
+    def summary(self):
+        names = [(self.entry or {}).get("display_name") or "no map", next((g["name"] for g in self.guns if g["key"] == self.gun), "no gun"), (self.op or {}).get("name") or "no operator"]
+        self.picked.configure(text="Picked:  " + "   |   ".join(names))
+
+    def keep(self):
+        try:
+            validate.save_config(CONFIG, self.data.config)
+        except (ValueError, OSError) as e:
+            self.say("Not saved: %s" % e, "bad")
+
+    def choice(self, parent, var, values, run, width):
+        c = ttk.Combobox(parent, textvariable=var, values=values, state="readonly", width=width); c.pack(side="left", padx=(0, 10)); c.bind("<<ComboboxSelected>>", lambda _e: run()); return c
+
+    def words(self, parent, text):
+        tk.Label(parent, text=text, bg=U.BG, fg=U.DIM).pack(side="left", padx=(0, 6))
+
+    def pick_button(self, on, free=True):
+        return [{"id": "pick", "text": "Picked" if on else "Pick", "kind": "on" if on else "soft", "on": free}]
+
+    # ---- games
+    def games_page(self, parent):
+        self.games = U.CardList(parent, "Games", "Show the launcher where your own games are. A folder only counts when the game's files or exports are really in it.", self.pick_game); self.fill_games(); return self.games
+
+    def fill_games(self):
+        cards = []
+        for key, (label, _p, _e) in GAMES.items():
+            folder = self.data.config["mounted_games"].get(key, ""); good, why = mounted(key, folder)
+            cards.append({"key": key, "name": label, "sub": "%s   (%s)" % (folder, why) if folder else "No folder chosen yet.", "lit": good, "pill": ("MOUNTED", "good") if good else ("NOT FOUND", "dim"),
+                          "buttons": [{"id": "pick", "text": "Browse", "kind": "neutral"}]})
+        self.games.set_sections([{"title": "", "cards": cards}])
+
+    def pick_game(self, key, button):
+        folder = filedialog.askdirectory(parent=self.root, title="Folder of " + GAMES[key][0]) if button else ""
+        if folder:
+            self.data.config["mounted_games"][key] = folder; self.keep(); self.fill_games(); good, why = mounted(key, folder)
+            self.say("%s: %s" % (GAMES[key][0], why), "good" if good else "warn")
+
+    # ---- maps
+    def maps_page(self, parent):
+        def right(p):
+            f = tk.Frame(p, bg=U.BG); self.choice(f, self.mode, ["All modes"] + [MODE_NAMES[m] for m in MODES], self.fill_maps, 20)
+            self.words(f, "HUD"); self.choice(f, self.hud, ("default", "lego"), self.pick_hud, 9); return f
+        self.maps = U.CardList(parent, "Maps & Modes", "Every map slot of its own. The small line is host map, zone prefix and worldspawn.", self.pick_map, right=right); self.fill_maps(); return self.maps
+
+    def fill_maps(self):
+        groups = {}
+        for i, e in enumerate(self.data.entries):
+            mode = MODE_NAMES.get(e.get("mode"), str(e.get("mode")))
+            if self.mode.get() in ("All modes", mode):
+                on = e is self.entry
+                folder = self.map_folder(e)
+                tour = folder / "tour_summary.json" if folder else None
+                registry = BASE / "staged_registry.json"
+                try:
+                    fresh = tour and tour.is_file() and registry.is_file() and tour.stat().st_mtime >= registry.stat().st_mtime
+                except OSError:
+                    fresh = False
+                groups.setdefault((SOURCES.get(e.get("source_game"), str(e.get("source_game"))), mode), []).append(
+                    {"key": "m%d" % i, "name": e.get("display_name", "?"), "sub": "   |   ".join(str(e.get(k, "?")) for k in ("host_map_id", "zone_prefix", "worldspawn_id")), "lit": on,
+                     "pill": ("STAGED", "good") if fresh else ("OUT OF DATE", "warn"),
+                     "buttons": [{"id":"folder", "text":"Open Map Folder", "kind":"neutral", "on":bool(folder)}] + self.pick_button(on)})
+        self.maps.set_sections([{"title": g, "note": "%s, %d" % (m, len(c)), "cards": c} for (g, m), c in sorted(groups.items())], "No map slot has this mode yet.")
+
+    def map_folder(self, entry):
+        value = entry.get("output_folder")
+        folder = BASE / value if value else None
+        return folder if folder and folder.is_dir() else None
+
+    def page_changed(self, key):
+        if key == "maps":
+            self.send_button.pack(side="right", padx=6, before=self.picked)
+        else:
+            self.send_button.pack_forget()
+
+    def client_folder(self):
+        path = filedialog.askdirectory(parent=self.root, title="Select a non-retail Kronos handoff folder")
+        if not path:
+            return
+        blocked, reason = handoff.is_retail_bo7_path(path)
+        if blocked:
+            self.say(reason, "bad")
+        elif self.updates._save("kronos_client_dir", path):
+            self.client_label.configure(text=path)
+
+    def send_map(self):
+        if self.busy:
+            return
+        entry = self.entry or {}
+        folder = self.map_folder(entry)
+        client = self.data.config.get("kronos_client_dir", "")
+        blocked, reason = handoff.is_retail_bo7_path(client)
+        if blocked or not Path(client).is_dir():
+            self.say(reason or "Choose a Kronos client folder in Settings.", "warn")
+            return
+        if not folder or not (folder / "tour_summary.json").is_file():
+            self.say("Select a staged map with a tour summary first.", "warn")
+            return
+        slot = entry["host_map_id"]
+        if not messagebox.askyesno("Send to Kronos", f"Copy {slot} to {client}/blackwing_handoff? An existing slot will be backed up.", parent=self.root):
+            return
+        self.busy = True
+        self.send_button.state(["disabled"])
+        def work():
+            try:
+                result = handoff.send_to_kronos(slot, folder, client, base=BASE)
+                self.q.put(("handoff", result.ok, result.message))
+            except Exception as exc:
+                self.q.put(("handoff", False, str(exc)))
+        threading.Thread(target=work, daemon=True).start()
+
+    def pick_map(self, key, _button):
+        if _button == "folder":
+            folder = self.map_folder(self.data.entries[int(key[1:])])
+            if folder:
+                ok, reason = validate.open_path(folder)
+                if not ok:
+                    self.say(reason, "warn")
+            return
+        self.entry = self.data.entries[int(key[1:])]; self.fill_maps(); self.summary(); self.say("Picked %s." % self.entry.get("display_name"))
+
+    def pick_hud(self):
+        self.data.config["hud_theme"] = self.hud.get(); self.keep()
+
+    # ---- armory
+    def armory_page(self, parent):
+        def right(p):
+            f = tk.Frame(p, bg=U.BG); self.words(f, "Saber crystal"); self.choice(f, self.crystal, CRYSTALS, self.pick_crystal, 10)
+            self.choice(f, self.gun_show, ("All guns", "Everything OK", "Something missing"), self.fill_guns, 17); U.Search(f, "Search guns", self.search_guns, width=18).pack(side="left"); return f
+        self.rack = U.Rack(parent, "Armory", "Hands, sound and effects as they really are in your game.", self.pick_gun, right=right); self.fill_guns(); return self.rack
+
+    def search_guns(self, t):
+        self.gun_word = t; self.fill_guns()
+
+    def gun_picture(self, g):
+        if not g["image"]:
+            return None
+        k = (g["key"], g["state"] == "in")
+        if k not in self.pics:
+            try:
+                from bw_armory_ui import picture
+                self.pics[k] = picture(self.root, g["image"], not k[1], U.Rack.PIC)
+            except Exception:                                       # no Pillow or a broken picture: the tile stays, only without it
+                self.pics[k] = None
+        return self.pics[k]
+
+    def fill_guns(self):
+        if "armory" not in self.shell_pages():
+            return
+        groups, want = {}, self.gun_show.get()
+        for g in self.guns:
+            b = g["badges"]; good = bool(b) and not any(x.startswith("no ") for x in b)
+            if (want == "All guns" or good == (want == "Everything OK")) and all(w in ("%s %s %s" % (g["name"], g["key"], g["tab"])).lower() for w in self.gun_word.lower().split()):
+                on = g["key"] == self.gun
+                groups.setdefault(g["tab"], []).append({"key": g["key"], "name": g["name"], "sub": " · ".join(b) or "nothing to check yet", "image": self.gun_picture(g), "lit": g["state"] == "in",
+                                                        "pill": STATES.get(g["state"], (g["state"], "dim")), "buttons": self.pick_button(on)})
+        self.rack.set_sections([{"title": t, "note": "%d" % len(c), "cards": c} for t, c in groups.items()], "No gun fits that." if self.guns else getattr(self, "gun_problem", "Reading the guns in your game ..."))
+
+    def pick_gun(self, key, _button):
+        self.gun = key; self.fill_guns(); self.summary(); self.say("Picked %s." % next((g["name"] for g in self.guns if g["key"] == key), key))
+
+    def pick_crystal(self):
+        self.data.config["elemental_variant"] = self.crystal.get(); self.keep()
+
+    # ---- operators
+    def ops_page(self, parent):
+        def right(p):
+            f = tk.Frame(p, bg=U.BG); self.choice(f, self.op_show, ("In the game", "All"), self.fill_ops, 12); U.Search(f, "Search operators", self.search_ops, width=22).pack(side="left"); return f
+        self.ops = U.CardList(parent, "Operators", "Who you play as, with the result of the rig check.", self.pick_op, right=right, card_h=84, pic_w=72); self.fill_ops(); return self.ops
+
+    def search_ops(self, t):
+        self.op_word = t; self.fill_ops()
+
+    def fill_ops(self):
+        if "operators" not in self.shell_pages():
+            return
+        cards, self.faces = [], []
+        for i, o in enumerate(self.data.operators):
+            if (o.get("active") or self.op_show.get() == "All" or self.op_word) and all(w in ("%s %s %s" % (o.get("id"), o.get("name"), o.get("slug"))).lower() for w in self.op_word.lower().split()):
+                r = {} if o.get("newer") else self.data.rigs.get(o.get("id")) or {}
+                body = (o.get("match") or {}).get("body") or ("not in the manifest yet" if o.get("newer") else "BO7 look")
+                more = "   |   %s bones, %s missing weights" % (r.get("bones"), r.get("missing_weights")) if r else ""
+                text, free = self.data.rig(o), bool(o.get("active"))
+                cards.append({"key": "o%d" % i, "name": o.get("name", "?"), "sub": "No. %s   |   %s%s" % (o.get("id"), body, more), "image": self.pics.get(("o", i)), "lit": o is self.op,
+                              "pill": (text, "good" if text in ("rig OK", "rig checked") else "warn" if "issue" in text else "dim"), "buttons": self.pick_button(o is self.op, free) if free else [{"id": "pick", "text": "Not in the game", "kind": "ghost", "on": False}]})
+                if ("o", i) not in self.pics:
+                    self.faces.append(i)
+        self.ops.set_sections([{"title": self.op_show.get() if not self.op_word else "Found", "note": "%d of %d" % (len(cards), len(self.data.operators)), "cards": cards}], "No operator fits that.")
+        if self.faces and not getattr(self, "face_job", None):
+            self.face_job = self.root.after(20, self.load_faces)
+
+    def load_faces(self):
+        """portraits come in small groups, so the window never stands still"""
+        self.face_job = None
+        for i in self.faces[:25]:
+            p, im = self.data.portrait(self.data.operators[i]), None
+            if p:
+                try:
+                    from PIL import Image, ImageTk
+                    with Image.open(p) as x:
+                        x = x.convert("RGBA"); x.thumbnail((72, 72)); im = ImageTk.PhotoImage(x, master=self.root)
+                except Exception:                                   # no Pillow or a broken picture
+                    im = None
+            self.pics[("o", i)] = im; c = self.ops.card("o%d" % i)
+            if c:
+                c["image"] = im
+        del self.faces[:25]; self.ops.refresh()
+        if self.faces:
+            self.face_job = self.root.after(20, self.load_faces)
+
+    def pick_op(self, key, button):
+        o = self.data.operators[int(key[1:])]
+        if o.get("active"):
+            self.op = o; self.fill_ops(); self.summary(); self.say("Picked %s." % o.get("name"))
+        else:
+            self.say("%s is not active in the game yet." % o.get("name"), "warn")
+
+    # ---- check and stage
+    def shell_pages(self):
+        return {k for k, w in (("armory", "rack"), ("operators", "ops")) if hasattr(self, w)}
+
+    def settings_page(self, parent):
+        frame = tk.Frame(parent, bg=U.BG)
+        U.PageHead(frame, "Settings", "Release checks read GitHub metadata only. Updates are never installed automatically.").pack(fill="x")
+        self.updates.settings_row(frame, self.settings_log).pack(fill="x", padx=12, pady=10)
+        self.settings_status = tk.Label(frame, text="", bg=U.BG, fg=U.DIM, anchor="w")
+        self.settings_status.pack(fill="x", padx=20)
+        tk.Label(frame, text="DDS Encoder (BC1/BC3/BC5/BC7)", bg=U.BG, fg=U.FG, font=("Segoe UI", 11, "bold")).pack(anchor="w", padx=20, pady=(18, 4))
+        self.encoder_hint = tk.Label(frame, bg=U.BG, fg=U.DIM)
+        self.encoder_hint.pack(anchor="w", padx=20)
+        row = tk.Frame(frame, bg=U.BG)
+        row.pack(fill="x", padx=16, pady=6)
+        self.encoder_status = tk.Label(row, bg=U.BG)
+        self.encoder_status.pack(side="left", padx=6)
+        updates._action(row, "Re-check", self.check_encoder)
+        updates._action(row, "Locate…", self.locate_encoder)
+        self.encoder_test = updates._action(row, "Test Convert", self.test_encoder)
+        updates._action(row, "Open tools/", self.open_tools)
+        self.get_encoder = U.Button(row, text="Get texconv", command=lambda: webbrowser.open(validate.GET_TEXCONV))
+        self.check_encoder()
+        actions = tk.Frame(frame, bg=U.BG)
+        actions.pack(fill="x", padx=16)
+        updates._action(actions, "Open Exports", self.open_exports)
+        updates._action(actions, "Kronos Client Folder…", self.client_folder)
+        updates._action(actions, "Clear Old Logs", lambda: self.settings_log("Removed %d older logs, keeping the latest 25." % len(validate.rotate_logs(BASE))))
+        self.client_label = tk.Label(frame, text=self.data.config.get("kronos_client_dir") or "Kronos handoff folder not set",
+                                     bg=U.BG, fg=U.DIM, anchor="w")
+        self.client_label.pack(fill="x", padx=20)
+        return frame
+
+    def open_exports(self):
+        try:
+            folder = BASE / "exports"
+            folder.mkdir(exist_ok=True)
+            ok, reason = validate.open_path(folder)
+            if not ok:
+                self.say(reason, "bad")
+        except OSError as exc:
+            self.say(str(exc), "bad")
+
+    def check_encoder(self):
+        self.encoder = validate.detect_dds_encoder(BASE, self.data.config)
+        ready = self.encoder["ready"]
+        self.encoder_status.configure(text="READY" if ready else "MISSING", fg=U.GOOD if ready else U.WARN)
+        self.encoder_hint.configure(text=self.encoder["hint"])
+        if ready:
+            self.get_encoder.pack_forget()
+        else:
+            self.get_encoder.pack(side="left", padx=4)
+
+    def open_tools(self):
+        ok, reason, _ = validate.open_tools_folder(BASE)
+        if not ok:
+            self.say(reason, "bad")
+
+    def locate_encoder(self):
+        path = filedialog.askopenfilename(parent=self.root, title="Choose a DDS encoder")
+        if path and self.updates._save("dds_encoder", path):
+            self.check_encoder()
+
+    def test_encoder(self):
+        self.check_encoder()
+        encoder = self.encoder
+        self.encoder_test.state(["disabled"])
+        def work():
+            try:
+                self.q.put(("encoder", validate.test_dds_encoder(encoder)))
+            except Exception as exc:
+                self.q.put(("encoder", str(exc)))
+        threading.Thread(target=work, daemon=True).start()
+
+    def encoder_result(self, result):
+        self.encoder_test.state(["!disabled"])
+        if isinstance(result, str):
+            self.say(result, "bad")
+            return
+        self.updates.conversion = result
+        win = updates._window(self.root, "DDS Test Convert", "460x230")
+        for fmt, item in result["results"].items():
+            status = "PASS" if item["ok"] else "FAIL"
+            tk.Label(win, text=f"{fmt}    {status}    {item['size']:,} bytes", bg=U.BG,
+                     fg=U.GOOD if item["ok"] else U.WARN).pack(anchor="w", padx=18, pady=6)
+        updates._action(win.footer, "Close", win.destroy)
+        self.settings_log(validate.test_line(result))
+
+    def settings_log(self, text):
+        self.settings_status.configure(text=text)
+        self.shell.page("log")
+        self.write("INFO", text)
+        self.say(text)
+
+    def latest_log(self):
+        try:
+            logs = BASE_DIR / "exports/logs"
+            path = max((p for p in logs.glob("*") if p.suffix.lower() in (".log", ".txt") and p.is_file()),
+                       key=lambda p: p.stat().st_mtime_ns, default=None)
+            if path is None:
+                self.say("No logs yet. Export a summary in Settings.", "warn")
+                return
+            ok, why = validate.open_path(path)
+            if not ok:
+                self.say(why, "bad")
+        except OSError as exc:
+            self.say(str(exc), "bad")
+
+    def log_page(self, parent):
+        f = tk.Frame(parent, bg=U.BG); U.PageHead(f, "Check log", "Press Dry-Run / Validate. It reads files only and changes nothing.").pack(fill="x")
+        p = U.Panel(f, "Results", stretch=True); p.pack(fill="both", expand=True, padx=26, pady=(4, 16))
+        self.log = tk.Text(p.inside, bg=U.CARD, fg=U.FG, relief="flat", bd=0, highlightthickness=0, font=("Consolas", 10), state="disabled", wrap="word", height=5); self.log.pack(fill="both", expand=True)
+        for k, c in (("PASS", U.GOOD), ("FAIL", U.BAD), ("WARN", U.WARN), ("INFO", U.DIM)):
+            self.log.tag_configure(k, foreground=c)
+        return f
+
+    def write(self, kind=None, text=""):
+        self.log.configure(state="normal")
+        if kind:
+            self.log.insert("end", "%-5s %s\n" % (kind, text), kind); self.log.see("end")
+        else:
+            self.log.delete("1.0", "end")
+        self.log.configure(state="disabled")
+
+    def load_live(self):
+        try:
+            self.q.put(("guns",) + self.data.guns())
+        except Exception as e:                                       # the Armory tool needs the game folder; the rest of the window works without it
+            self.q.put(("guns", [], "The guns can not be read: %s" % e))
+        try:
+            selection = self.data.selection()
+            self.q.put(("ops", self.data.newer(selection), selection))
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+
+    def run_check(self):
+        if self.busy:
+            return
+        self.busy = True; self.check.configure(state="disabled"); self.shell.show("log"); self.say("Checking ..."); self.shell.console.progress(-1); self.write()
+        def work():
+            try:
+                n = dry_run(Data(), lambda k, t: self.q.put(("line", k, t)))
+            except Exception as e:
+                n = 1; self.q.put(("line", "FAIL", "the check itself stopped: %r" % e))
+            self.q.put(("done", n))
+        threading.Thread(target=work, daemon=True).start()
+
+    def pump(self):
+        while True:
+            try:
+                m = self.q.get_nowait()
+            except queue.Empty:
+                break
+            if m[0] == "handoff":
+                self.busy = False
+                self.send_button.state(["!disabled"])
+                self.say(m[2], "good" if m[1] else "bad")
+            elif m[0] == "encoder":
+                self.encoder_result(m[1])
+            elif m[0] == "line":
+                self.write(m[1], m[2])
+            elif m[0] == "done":
+                self.busy = False; self.check.configure(state="normal"); self.shell.console.progress(None)
+                self.say("FAIL: %d check(s), see the log" % m[1] if m[1] else "PASS: all checks", "bad" if m[1] else "good")
+            elif m[0] == "ops":
+                if "baseline" in m[2] and "wanted" in m[2]:
+                    self.updates.class_result = (m[2]["baseline"], m[2]["wanted"])
+                self.data.operators += m[1]; self.fill_ops()
+            else:
+                self.guns, self.gun_problem = m[1], m[2] or "No gun fits that."; self.fill_guns()
+        self.root.after(100, self.pump)
+
+    def stage(self):
+        if not self.entry:
+            self.shell.show("maps"); self.say("Pick a map first.", "warn"); return
+        o = self.op
+        out = {"schema": "blackwing.staged_launch/1", "selected_map": self.entry, "hud_theme": self.hud.get(), "weapon": self.gun, "elemental_variant": self.crystal.get(),
+               "operator": {"id": o.get("id"), "name": o.get("name"), "slug": o.get("slug")} if o else None, "mounted_games": self.data.config["mounted_games"]}
+        try:
+            if STAGED.is_file():
+                shutil.copy2(STAGED, str(STAGED) + ".bak")
+            save(STAGED, out)
+        except OSError as e:
+            self.say("Not staged: %s" % e, "bad"); return
+        self.say("Staged %s in %s" % (self.entry.get("host_map_id"), STAGED.relative_to(BASE)), "good")
+
+
+def main():
+    U.install("Blackwing Launcher")
+    root = tk.Tk(); root.title("Blackwing Station - Launcher"); root.geometry("1240x780"); root.minsize(1060, 600)
+    app = Launcher(root)
+    return root, app
+
+
+if __name__ == "__main__":
+    if "--smoke-updates" in sys.argv:
+        sys.exit(updates.smoke(BASE_DIR))
+    if "--smoke-settings" in sys.argv:
+        import time
+        root, app = main()
+        try:
+            app.shell.show("settings")
+            root.update()
+            deadline = time.monotonic() + 12
+            while not hasattr(app.updates, "class_result") and time.monotonic() < deadline:
+                root.update()
+                time.sleep(.05)
+            app.updates.export.invoke()
+            dialog = app.updates.dialog
+            root.update()
+            dialog.copy.invoke()
+            saved = dialog.path.read_text(encoding="utf-8")
+            expected = updates.build_summary_clipboard_text(saved, dialog.paths.value.get(), dialog.wrap.value.get())
+            if "--open-summary" in sys.argv:
+                dialog.open.invoke()
+            dialog.close.invoke()
+            root.update()
+            sys.exit(int(root.clipboard_get() != expected or dialog.winfo_exists()))
+        finally:
+            root.destroy()
+    if "--check" in sys.argv:
+        sys.exit(bool(dry_run(Data(), lambda k, t: print("%-5s %s" % (k, t)))))
+    main()[0].mainloop()
