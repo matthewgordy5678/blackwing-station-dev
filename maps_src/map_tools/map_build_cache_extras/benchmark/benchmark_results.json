@@ -1,0 +1,61 @@
+{
+ "rooms": 12,
+ "tris_total": 4800,
+ "work_ms_per_room": 150,
+ "work_ms_per_pack": 150,
+ "runs": [
+  {
+   "run": 1,
+   "change": "cold build (nothing cached)",
+   "wall_s": 1.973,
+   "summary": {
+    "packs_skipped": 0,
+    "packs_rebuilt": 1,
+    "rooms_skipped": 0,
+    "rooms_rebuilt": 12
+   },
+   "timings": {
+    "fingerprint_s": 0.003,
+    "pack_s": 0.153,
+    "room_s": 1.816,
+    "total_s": 1.973
+   }
+  },
+  {
+   "run": 2,
+   "change": "unchanged rebuild",
+   "wall_s": 0.005,
+   "summary": {
+    "packs_skipped": 1,
+    "packs_rebuilt": 0,
+    "rooms_skipped": 12,
+    "rooms_rebuilt": 0
+   },
+   "timings": {
+    "fingerprint_s": 0.003,
+    "pack_s": 0.0,
+    "room_s": 0.001,
+    "total_s": 0.005
+   }
+  },
+  {
+   "run": 3,
+   "change": "one room changed (r05)",
+   "wall_s": 0.155,
+   "summary": {
+    "packs_skipped": 1,
+    "packs_rebuilt": 0,
+    "rooms_skipped": 11,
+    "rooms_rebuilt": 1
+   },
+   "timings": {
+    "fingerprint_s": 0.002,
+    "pack_s": 0.0,
+    "room_s": 0.152,
+    "total_s": 0.155
+   }
+  }
+ ],
+ "speedup_unchanged_x": 369.36,
+ "speedup_one_room_x": 12.72
+}
