@@ -105,7 +105,9 @@ foreach ($x in @(Get-ChildItem -LiteralPath $keep -Filter "installed*.json" -Err
     if (@($y.folders | Where-Object { $list.folders -contains $_ }).Count) { Stop-Here "Our other play-test package (guns or a map) is still in and has the same parts. Start its REMOVE first, then this INSTALL again. Nothing was changed." }
 }
 foreach ($m in $list.folders) { if (($mineNow -notcontains $m) -and (Test-Path (Join-Path $mods $m))) { Stop-Here "The mod folder $m is already there and is not from this play test. Nothing was changed." } }
-if (-not $mineNow.Count -and (Get-PSDrive ((Resolve-Path $mods).Drive.Name)).Free -lt $list.bytes + 2GB) { Stop-Here ("The disk with BO7 is too full: {0:N1} GB are needed. Nothing was changed." -f (($list.bytes + 2GB) / 1GB)) }
+$freeNow = (Get-PSDrive ((Resolve-Path $mods).Drive.Name)).Free
+foreach ($m in $mineNow) { $p = Join-Path $mods $m; if (Test-Path $p) { $freeNow += (Get-ChildItem -LiteralPath $p -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum } }   # the earlier copy is taken out next, so its room counts: the disk question is settled here, before anything is removed
+if ($freeNow -lt $list.bytes + 2GB) { Stop-Here ("The disk with BO7 is too full: {0:N1} GB are needed. Nothing was changed." -f (($list.bytes + 2GB) / 1GB)) }
 $null = Remove-Ours
 $dll = Join-Path''', 1),
     ('Write-Host "Checking the files..."\n', '''$smz0 = Join-Path $mods "stock_mod_zones"; $want0 = [version]"@@SMZ@@"; $have0 = $null
@@ -308,7 +310,7 @@ def build(name, out, played, log=print):
     }, indent=4))
     level = json.loads(read(os.path.join(mods, LEVEL, 'mod.json')))['own_map']['zones']
     O.put(os.path.join(files, 'install.ps1'), installer().replace('\r\n', '\n').replace('\n', '\r\n'))
-    O.put(os.path.join(files, 'report.ps1'), O.REPORT.replace('foreach ($f in $pk.folders) {', 'foreach ($f in @($pk.folders | Where-Object { $_ -ne "bw_map_list" -or -not (Test-Path -LiteralPath (Join-Path $k "mods\\blackwing_menu")) })) {').replace('\n', '\r\n'))
+    O.put(os.path.join(files, 'report.ps1'), O.REPORT.replace('foreach ($f in $pk.folders) {', 'foreach ($f in @($pk.folders | Where-Object { $_ -ne "bw_map_list" -or -not ((Test-Path -LiteralPath (Join-Path $k "mods\\blackwing_menu\\lua\\blackwing_native_modes_post.lua")) -and (Test-Path -LiteralPath (Join-Path $PSScriptRoot "for_blackwing_menu\\blackwing_native_modes_post.lua"))) })) {').replace('\n', '\r\n'))
     for n, a in (('INSTALL.cmd', ''), ('REMOVE.cmd', ' -Remove')):
         O.put(os.path.join(pack, n), O.CMD.format(a))
     O.put(os.path.join(pack, 'REPORT (after a crash).cmd'), O.CMD.format('').replace('install.ps1', 'report.ps1'))
