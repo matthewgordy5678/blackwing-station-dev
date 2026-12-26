@@ -59,7 +59,7 @@ BLOCK_TITLES = {"economy": "Economy", "shop": "Shop", "waves": "Boss waves", "pi
 EXT_BLOCK = "extinction"
 EXT_READY = False      # True only when the Extinction game script really plays (drill, hives, enemies, escape): until then no rule
                        # set with it can go into the game. The timer-only script of 12-25 does not count.
-EXT_WHY = "the Extinction game script is not finished: the match would have no hives and no enemies of its own"
+EXT_WHY = "the Extinction runtime is staged and still needs in-game verification"
 ID_RE = re.compile(r"^[a-z][a-z0-9_]{1,23}$")
 WEAPON_RE = re.compile(r"^[A-Za-z0-9_]{2,64}$")
 
@@ -524,16 +524,24 @@ def merged_modes(data, rulesets, ship_only=False):
     """modes.json + one mode per rule set (ship_only: only the rule sets marked ship); the rule sets used"""
     d = copy.deepcopy(data)
     used = []
-    ids = {m["id"] for m in d["modes"]}
+    cards = {m["id"]: m for m in d["modes"]}
     for rs in rulesets.get("rulesets") or []:
         if ship_only and not rs.get("ship"):
             continue
         used.append(rs)
-        if rs["id"] in ids:  # a mode with the same id already sets bw_rs_mode itself
+        if rs["id"] in cards:
+            # The saved card owns its title, slot and unrelated rules. Keep
+            # its linked loadout in sync with the edited rule set on stage.
+            rules = cards[rs["id"]].get("rules") or {}
+            if rules.get(MODE_DVAR) == rs["id"]:
+                for k in [k for k in rules if k == "bw_ext" or k.startswith("bw_ext_")]:
+                    del rules[k]  # switched off or changed: nothing old stays on the card
+                if ext_on(rs):
+                    rules.update(ext_rules(rs))
             continue
         m = card_mode(d, rs, {x.get("index") for x in d["modes"]}, {x.get("row_base") for x in d["modes"]})
         d["modes"].append(m)
-        ids.add(m["id"])
+        cards[m["id"]] = m
     return d, used
 
 
@@ -2458,8 +2466,10 @@ def stage(out_root=None, rulesets_path=None, data_path=None, log=print):
     n_err = len([p for p in probs if p[0] == "ERROR"])
     step("rule-set block checks", n_err == 0, "%d rule sets, %d problems, %d notes" % (
         len(rsd["rulesets"]), n_err, len(probs) - n_err))
+    if n_err:
+        return res
     merged, used = merged_modes(data, rsd)
-    mprobs = MB.validate(merged)
+    mprobs = MB.validate(merged, rulesets={rs["id"]: True for rs in used})
     m_err = [p for p in mprobs if p[0] == "ERROR"]
     for p in mprobs:
         if p[0] != "ERROR" and "GSC CAN'T" not in p[2]:
@@ -2468,6 +2478,14 @@ def stage(out_root=None, rulesets_path=None, data_path=None, log=print):
         len(merged["modes"]), "; ".join("%s: %s" % (p[1], p[2]) for p in m_err[:4])))
     if res["errors"]:
         return res
+    project = merged  # the staged project keeps a draft Extinction card, the staged menu does not
+    try:
+        merged = MB.menu_data(project)
+    except SystemExit as e:
+        step("cards for the menu", False, e)
+        return res
+    if merged is not project:
+        res["warnings"].append("Extinction stays in the project only: its game script is missing or switched off")
     mod = os.path.join(st, "mods", "blackwing_menu")
     lua_dir = os.path.join(mod, "lua")
     gsc_dir = os.path.join(mod, "gsc_src")
@@ -2478,7 +2496,7 @@ def stage(out_root=None, rulesets_path=None, data_path=None, log=print):
     MB.write_text(os.path.join(lua_dir, SHOP_LUA), shop_src)
     gsc_p = os.path.join(gsc_dir, MB.GSC_NAME)
     MB.write_text(gsc_p, gen_gsc(merged, used, en))
-    MB.write_text(os.path.join(st, "data", "modes.json"), MB.json_text(MB.normalize(MB.modes_only(merged))))
+    MB.write_text(os.path.join(st, "data", "modes.json"), MB.json_text(MB.normalize(MB.modes_only(project))))
     MB.write_text(os.path.join(st, "data", "rulesets.json"), json.dumps(rsd, indent=2, ensure_ascii=False) + "\n")
     step("staged", True, st)
     # Lua: the modes file the same way Write to mod checks it, then the shop file

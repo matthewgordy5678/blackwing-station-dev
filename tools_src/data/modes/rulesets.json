@@ -222,6 +222,117 @@
           ]
         }
       }
+    },
+    {
+      "id": "extinction",
+      "name": "Extinction",
+      "ship": false,
+      "card": {
+        "description": "Call of Duty: Ghosts Extinction: plant the drill, clear the hives, beat the boss, escape in time.",
+        "image": "",
+        "template": "sat_zm_category_classic",
+        "plain": true,
+        "rules": {}
+      },
+      "blocks": {
+        "economy": {
+          "on": false,
+          "currency": "points",
+          "weapon": "spawn",
+          "take_spawn": false,
+          "label": "points",
+          "start": 0,
+          "per_kill": 0,
+          "per_kill_round": 0,
+          "per_headshot": 0,
+          "per_round": 0,
+          "round_grow": 0,
+          "per_boss": 0,
+          "cap": 0,
+          "stock_points": "keep",
+          "points_hold": 0,
+          "convert_per": 10
+        },
+        "shop": {
+          "on": false,
+          "items": []
+        },
+        "waves": {
+          "on": false,
+          "every": 5,
+          "first": 5,
+          "bosses": [],
+          "boss_count": 1,
+          "boss_grow": 0,
+          "hp_pct": 100,
+          "no_pickups": false,
+          "no_wall_buys": false,
+          "no_box": false,
+          "hold_round": true,
+          "lose": "none",
+          "reward": 0,
+          "text": "BOSS WAVE"
+        },
+        "pick3": {
+          "on": false,
+          "every": 5,
+          "first": 3,
+          "timeout": 30,
+          "pool": []
+        },
+        "meta": {
+          "on": false,
+          "per_boss": 1,
+          "per_wave": 2,
+          "every_rounds": 0,
+          "per_rounds": 0,
+          "reset_allowed": true,
+          "upgrades": []
+        },
+        "extinction": {
+          "map_profile": "auto",
+          "difficulty": "regular",
+          "chaos_mode": false,
+          "hives": 5,
+          "drill_hp": 1000,
+          "drill_seconds": 55,
+          "repair_s": 6,
+          "intermission_s": 25,
+          "extraction_s": 180,
+          "cash_start": 500,
+          "cash_kill": 50,
+          "cash_heavy": 150,
+          "cash_boss": 1000,
+          "cash_hive": 300,
+          "wallet_cap": 6000,
+          "skill_points_per_hive": 1,
+          "skill_points_per_challenge": 1,
+          "challenges_on": true,
+          "disable_zombies_clutter": true,
+          "boss_cryptid": "breeder",
+          "loadout": {
+            "class": "weapon_specialist",
+            "class2": "",
+            "pistol": "p226",
+            "ammo": "regular",
+            "team_support": "body_armor",
+            "strike_package": "sentry_gun",
+            "equalizer": "portable_minigun"
+          },
+          "skill_levels": {
+            "class": 0,
+            "pistol": 0,
+            "ammo": 0,
+            "team_support": 0,
+            "strike_package": 0,
+            "equalizer": 0
+          },
+          "relics": [],
+          "armory_owned": [],
+          "teeth_balance": 0,
+          "on": true
+        }
+      }
     }
   ],
   "note": "Blackwing Mode Maker RULE SETS (tools\\mode_blocks.py, Rule sets tab). Each = blocks economy / shop / waves / pick3 / meta + a Select Match card. ship=false: only the staged build includes it.",

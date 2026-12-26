@@ -46,6 +46,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import mode_checks as MC  # noqa: E402  12-25: what the scripts really do with a value
 import mode_diff as MD  # noqa: E402  12-25: what a write changes, in plain lines
+import modetest_switch as SW  # noqa: E402
 try:  # bw_paths (TOOLS EXE 11-29): the folders come from the shared settings
     import bw_paths
     WORKBENCH = bw_paths.workbench()
@@ -89,7 +90,11 @@ TEMPLATES = {  # BO7 modes our modes can be cloned from (the ones the Lua has so
     "sat_zm_category_r_mod_survival": ("Cursed Survival", False),
 }
 INDEX_LO, INDEX_HI = 1000001100, 1000001199
-ROW_BLOCKS = [1000000400, 1000000420, 1000000440, 1000000460, 1000000480] + list(range(1000000600, 1000001000, 20))
+# Select Match reserves both solo and squad IDs even when a map slot is hidden.
+# 500..599 belong to the game sections. The launcher starts at 1000.
+ROWS_PER_MODE = 24
+ROW_BLOCKS = [b for lo, end in ((1000000400, 1000000500), (1000000600, 1000001000))
+              for b in range(lo, end - ROWS_PER_MODE + 1, ROWS_PER_MODE)]
 CORE_INDICES = {1000001100, 1000001101, 1000001102, 1000001103}  # blackwing_selftest_post.lua checks these four
 RULE_GROUPS = ["Mode switch", "Rounds", "Weapons", "Points", "Win / lose", "Enemies", "Timers", "Player", "Hero Assault",
                "Extras", "Label"]
@@ -248,7 +253,26 @@ def write_text(p, t):
 # ===================================================================================================== data
 def load_data(path=None):
     with open(path or DATA_JSON, encoding="utf-8") as fh:
-        return json.load(fh)
+        data = json.load(fh)
+    # Old exports used 20 IDs per mode. Preserve the menu's fixed slots even
+    # when an older project has reordered its cards. Never rewrite on open.
+    modes = data.get("modes") or []
+    old = list(range(1000000400, 1000000480, 20)) + list(range(1000000600, 1000001000, 20))
+    bases = [m.get("row_base") for m in modes]
+    if (any(b not in ROW_BLOCKS for b in bases) and all(b in old or b == 1000000480 for b in bases)
+            and len(set(bases)) == len(bases) <= len(ROW_BLOCKS)):
+        # The fifth early slot (480) no longer fits. Move it and any overflow
+        # only after reserving the regular cards, including sparse projects.
+        mapping = dict(zip(old, ROW_BLOCKS))
+        if any(m.get("id") == "extinction" and m["row_base"] == 1000000720 for m in modes):
+            mapping[1000000720] = 1000000720
+            mapping.pop(1000000700)
+        reserved = {mapping[b] for b in bases if b in mapping}
+        available = iter(b for b in ROW_BLOCKS if b not in reserved)
+        for m in modes:
+            b = m["row_base"]
+            m["row_base"] = mapping[b] if b in mapping else next(available)
+    return data
 
 
 def json_text(data):
@@ -259,7 +283,7 @@ def catalogue(data):
     out = {r["dvar"]: r for r in data.get("rules_catalogue") or DEFAULT_CATALOGUE}
     for r in DEFAULT_CATALOGUE:  # 12-01: rules added after the data was extracted (bw_rs_mode)
         out.setdefault(r["dvar"], r)
-    if any("bw_ext" in (m.get("rules") or {}) for m in data.get("modes") or []):  # 12-25: only with an Extinction card
+    if "bw_ext" in (data.get("plain_rules") or {}) or any("bw_ext" in (m.get("rules") or {}) for m in data.get("modes") or []):
         for r in EXT_CATALOGUE:
             out.setdefault(r["dvar"], r)
     return out
@@ -539,7 +563,7 @@ def validate(data, support=None, rulesets=None):
                     fix, repair = "for example '%s'" % free, {"name": free}
                 elif field == "index":
                     fix, repair = "take a free one", {"index": free_index(data)}
-                elif field == "row_base":
+                elif field == "row_base" and free_block(data) is not None:
                     fix, repair = "take a free one", {"row_base": free_block(data)}
                 add("ERROR", mid, field, "%s %s is also used by %s" % (what, key, store[key]), fix=fix, repair=repair)
             store[key] = mid
@@ -548,8 +572,10 @@ def validate(data, support=None, rulesets=None):
             add("ERROR", mid, "index", "mode index must be %d..%d" % (INDEX_LO, INDEX_HI), fix="take a free one",
                 repair={"index": free_index(data)})
         if m.get("row_base") not in ROW_BLOCKS:
-            add("ERROR", mid, "row_base", "row block must be one of 1000000400..480 / 600..980 (step 20)", fix="take a free one",
-                repair={"row_base": free_block(data)})
+            free = free_block(data)
+            add("ERROR", mid, "row_base", "Select Match needs a full block of %d rows" % ROWS_PER_MODE,
+                fix="take a free one" if free is not None else "no room left, move a mode to a separate project",
+                repair={"row_base": free} if free is not None else None)
         probs += MC.check_texts(mid, m.get("name"), m.get("description"))
         tpl = m.get("template")
         if tpl not in TEMPLATES:
@@ -622,7 +648,7 @@ def repair(data, prob):
 def gen_block(data):
     L = [BEGIN + " (generated %s by tools\\mode_maker.pyw from data\\modes\\modes.json: edit there, not here)"
          % datetime.datetime.now().strftime("%m-%d %H:%M"),
-         "  -- our modes: index = Select Match mode, base = first of its 18 map rows (base + map slot * 2 + squad);",
+         "  -- our modes: index = Select Match mode, base = first of %d reserved rows (base + map slot * 2 + squad);" % ROWS_PER_MODE,
          "  -- plain = starts from PLAIN (below), then its own dv; image = its picture (nil = MODE_IMAGE)",
          "  local MODES = {"]
     for m in data["modes"]:
@@ -809,7 +835,21 @@ def stage_is_ours(st):
     return not names or STAGE_MARK in names or names <= {"lua", "scripts", "data", "compiled"}
 
 
-def stage(data, st):
+def menu_data(data):
+    """Keep draft Extinction cards editable without publishing a timer-only mode."""
+    if SW.has_extinction_script(KRONOS):
+        return data
+    modes = [m for m in data["modes"] if str(effective(data, m).get("bw_ext")) != "1"]
+    if len(modes) == len(data["modes"]):
+        return data
+    if not modes:
+        raise SystemExit("No playable cards remain. Extinction needs the compiled game script.")
+    plain = dict(data.get("plain_rules") or {})
+    plain.pop("bw_ext", None)
+    return dict(data, modes=modes, plain_rules=plain)
+
+
+def stage(data, st, project=None):
     if not stage_is_ours(st):
         raise SystemExit("the stage folder %s holds other files (%s ...). Nothing was deleted: give an empty folder"
                          % (st, ", ".join(sorted(os.listdir(st))[:3])))
@@ -825,7 +865,7 @@ def stage(data, st):
         write_text(os.path.join(st, "lua", SHOP_LUA), mode_blocks.gen_shop_lua(SHIPPED))
     else:
         write_text(os.path.join(st, "scripts", GSC_NAME), gen_gsc(data))
-    write_text(os.path.join(st, "data", "modes.json"), json_text(normalize(modes_only(data))))
+    write_text(os.path.join(st, "data", "modes.json"), json_text(normalize(modes_only(project if project is not None else data))))
 
 
 def check_data(data):
@@ -1080,17 +1120,27 @@ def build(argv):
     do_apply = "--apply" in argv
     try:
         seen = {d: mtime(d) for d, _r in targets()}
+        script = SW.extinction_script(KRONOS)
+        seen[script] = mtime(script)
         src = argv[argv.index("--data") + 1] if "--data" in argv else None
         say("1/4 reading " + (src or DATA_JSON))
         data = load_data(src)
         data, SHIPPED[:] = with_shipped_rulesets(data)
         if SHIPPED:
             say("rule sets shipped with this write: " + ", ".join(r["id"] for r in SHIPPED))
-            seen = {d: mtime(d) for d, _r in targets()}
+            for d, _r in targets():
+                if d not in seen:
+                    seen[d] = mtime(d)
         say("2/4 checks")
         check_data(data)
+        project = data
+        data = menu_data(project)
+        if data is not project:
+            msg = "Extinction will stay in the project only. Its compiled game script is missing."
+            RESULT["warnings"].append(msg)
+            say("WARN " + msg)
         say("3/4 staging into " + st)
-        stage(data, st)
+        stage(data, st, project)
         step("staged", True, "%d modes, %d mode dvars" % (len(data["modes"]), len(gsc_dvars(data))))
         say("4/4 Lua + GSC checks")
         check_lua(data, st)

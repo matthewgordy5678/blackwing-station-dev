@@ -234,7 +234,7 @@ class NewModeWizard(tk.Toplevel):
             self.msg.config(text="Id '%s' is taken - try '%s'." % (mid, self.app.rs_tab.free_id(mid)))
             return
         if MB.free_index(self.app.data) is None or MB.free_block(self.app.data) is None:
-            self.msg.config(text="No free mode slot left (100 modes / 25 row blocks).")
+            self.msg.config(text="No free mode slot left (%d row blocks)." % len(MB.ROW_BLOCKS))
             return
         k = self.tpl.get()
         rs = MB.new_ruleset_for({"id": mid, "name": name, "description": self.desc.get().strip()}, k) if k != "copy" else None
@@ -366,8 +366,13 @@ class App:
         self.fill()
 
     def _find_py(self):
-        self.py = find_py(True) or []
-        self.root.after(0, self.update_status)
+        # The window can close before the packaged Python probe finishes.
+        # Only the existing main-thread queue pump may touch Tk.
+        self.runner.q.put(("python", self._python_ready, find_py(True) or []))
+
+    def _python_ready(self, command):
+        self.py = command
+        self.update_status()
 
     # ------------------------------------------------------------------ ui
     def style(self):
@@ -713,7 +718,7 @@ class App:
             self.v["template"].set("%s  (%s)" % (t, MB.TEMPLATES.get(t, ("?",))[0]))
             self.v_plain.set(bool(m.get("plain")))
             self.slots.config(text="Select Match mode index %s, map rows %s..%s   made by: %s" % (
-                m.get("index"), m.get("row_base"), (m.get("row_base") or 0) + 17, m.get("made_by", "?")))
+                m.get("index"), m.get("row_base"), (m.get("row_base") or 0) + MB.ROWS_PER_MODE - 1, m.get("made_by", "?")))
             self.fill_rules()
         finally:
             self.filling = False

@@ -54,6 +54,24 @@ def mode_dvars(data, m):
     return out
 
 
+def extinction_script(kronos):
+    return os.path.join(kronos, "mods", "bw_extinction_mode", "scripts", "compiled", "zm_blackwing_extinction.gscc")
+
+
+def has_extinction_script(kronos):
+    """The compiled script is there and its mod is not switched off. The old timer script shipped as source alone."""
+    path = extinction_script(kronos)
+    try:
+        if not os.path.isfile(path) or not os.path.getsize(path):
+            return False
+        with open(os.path.join(kronos, "mods.json"), encoding="utf-8-sig") as fh:
+            return (json.load(fh).get("enabled") or {}).get("bw_extinction_mode") is not False
+    except FileNotFoundError:
+        return True  # no switch file: Kronos loads every mod
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
 def turn_on(mode_id, data_path=None):
     try:
         with open(GSC, encoding="utf-8") as fh:
@@ -72,6 +90,9 @@ def turn_on(mode_id, data_path=None):
         print("unknown mode '%s' (modes: %s)" % (mode_id, ", ".join(x.get("id", "?") for x in data.get("modes") or [])))
         return 1
     dv = mode_dvars(data, m)
+    if str(dv.get("bw_ext")) == "1" and not has_extinction_script(KRONOS):
+        print("Extinction needs its compiled game script, with its mod switched on. The test switch was left unchanged.")
+        return 1
     vals = {"mode": mode_id, "name": m.get("name", ""), "n": str(len(dv)),
             "asked": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")}
     for i, (k, v) in enumerate(dv.items(), 1):
