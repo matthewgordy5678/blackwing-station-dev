@@ -570,8 +570,8 @@ bwtp_cnext()
 bwtp_cfloor(room, count, lvl)
 {
     level.bwtp_cr = room;
-    level.bwtp_cc = count;
-    level.bwtp_cv = lvl;
+    level.bwtp_fl = count;
+    level.bwtp_fv = lvl;
     bwtp_cmove(level.bwtp_ro[room + "_in_front"], level.bwtp_ro[room + "_middle"]);
     wait 2;
     if (isdefined(level.bwto_squad))
@@ -579,7 +579,7 @@ bwtp_cfloor(room, count, lvl)
         level.bwtp_yw = vectortoangles(level.bwtp_ro[level.bwtp_cr + "_out"] - level.bwtp_ro[level.bwtp_cr + "_in"]);
         level.bwto_squad_left = undefined;
         level.bwto_squad_done = undefined;
-        level thread [[ level.bwto_squad ]](level.bwtp_ro[level.bwtp_cr + "_middle"], level.bwtp_yw[1], level.bwtp_cl[level.bwtp_cr], level.bwtp_cw[level.bwtp_cr], level.bwtp_cc, level.bwtp_cv);
+        level thread [[ level.bwto_squad ]](level.bwtp_ro[level.bwtp_cr + "_middle"], level.bwtp_yw[1], level.bwtp_cl[level.bwtp_cr], level.bwtp_cw[level.bwtp_cr], level.bwtp_fl, level.bwtp_fv);
         wait 1;
         while (isdefined(level.bwto_squad_left) && level.bwto_squad_left > level.bwtp_z && !(isdefined(level.bwto_squad_done) && level.bwto_squad_done > level.bwtp_z) && bwtp_cin(level.bwtp_z) > level.bwtp_z)
         {
