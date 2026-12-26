@@ -1,0 +1,540 @@
+{
+ "schema": "blackwing.kino_v1041_zone_reconciliation/1",
+ "generated_at": "2026-12-20",
+ "rule": "The zone that is BUILT is the canonical name: kmod_bw_kino_v1041_pNN (inner zone name and register manifest). The packer's split step used to write kmod_bw_<map>_tex_NN / bw_<map>_tex_NN into bw_models.json - a zone that is never built. Release packer fix: split --zone-prefix kmod_bw_kino_v1041_p writes the built name. The installer (FF Maker mod folders) uses folder = zone without 'kmod_' (bw_kino_v1041_pNN) so kmod_<folder> == built zone exactly.",
+ "packs": 53,
+ "stale_bw_models_rows": 53,
+ "packs_agree": 0,
+ "rows": [
+  {
+   "pack": "pack_01",
+   "bw_models_zone": "kmod_bw_kino_tex_01",
+   "bw_models_mod_folder": "bw_kino_tex_01",
+   "built_zone": "kmod_bw_kino_v1041_p01",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_01\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p01.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p01",
+   "agree": false
+  },
+  {
+   "pack": "pack_02",
+   "bw_models_zone": "kmod_bw_kino_tex_02",
+   "bw_models_mod_folder": "bw_kino_tex_02",
+   "built_zone": "kmod_bw_kino_v1041_p02",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_02\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p02.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p02",
+   "agree": false
+  },
+  {
+   "pack": "pack_03",
+   "bw_models_zone": "kmod_bw_kino_tex_03",
+   "bw_models_mod_folder": "bw_kino_tex_03",
+   "built_zone": "kmod_bw_kino_v1041_p03",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_03\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p03.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p03",
+   "agree": false
+  },
+  {
+   "pack": "pack_04",
+   "bw_models_zone": "kmod_bw_kino_tex_04",
+   "bw_models_mod_folder": "bw_kino_tex_04",
+   "built_zone": "kmod_bw_kino_v1041_p04",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_04\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p04.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p04",
+   "agree": false
+  },
+  {
+   "pack": "pack_05",
+   "bw_models_zone": "kmod_bw_kino_tex_05",
+   "bw_models_mod_folder": "bw_kino_tex_05",
+   "built_zone": "kmod_bw_kino_v1041_p05",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_05\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p05.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p05",
+   "agree": false
+  },
+  {
+   "pack": "pack_06",
+   "bw_models_zone": "kmod_bw_kino_tex_06",
+   "bw_models_mod_folder": "bw_kino_tex_06",
+   "built_zone": "kmod_bw_kino_v1041_p06",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_06\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p06.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p06",
+   "agree": false
+  },
+  {
+   "pack": "pack_07",
+   "bw_models_zone": "kmod_bw_kino_tex_07",
+   "bw_models_mod_folder": "bw_kino_tex_07",
+   "built_zone": "kmod_bw_kino_v1041_p07",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_07\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p07.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p07",
+   "agree": false
+  },
+  {
+   "pack": "pack_08",
+   "bw_models_zone": "kmod_bw_kino_tex_08",
+   "bw_models_mod_folder": "bw_kino_tex_08",
+   "built_zone": "kmod_bw_kino_v1041_p08",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_08\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p08.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p08",
+   "agree": false
+  },
+  {
+   "pack": "pack_09",
+   "bw_models_zone": "kmod_bw_kino_tex_09",
+   "bw_models_mod_folder": "bw_kino_tex_09",
+   "built_zone": "kmod_bw_kino_v1041_p09",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_09\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p09.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p09",
+   "agree": false
+  },
+  {
+   "pack": "pack_10",
+   "bw_models_zone": "kmod_bw_kino_tex_10",
+   "bw_models_mod_folder": "bw_kino_tex_10",
+   "built_zone": "kmod_bw_kino_v1041_p10",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_10\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p10.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p10",
+   "agree": false
+  },
+  {
+   "pack": "pack_11",
+   "bw_models_zone": "kmod_bw_kino_tex_11",
+   "bw_models_mod_folder": "bw_kino_tex_11",
+   "built_zone": "kmod_bw_kino_v1041_p11",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_11\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p11.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p11",
+   "agree": false
+  },
+  {
+   "pack": "pack_12",
+   "bw_models_zone": "kmod_bw_kino_tex_12",
+   "bw_models_mod_folder": "bw_kino_tex_12",
+   "built_zone": "kmod_bw_kino_v1041_p12",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_12\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p12.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p12",
+   "agree": false
+  },
+  {
+   "pack": "pack_13",
+   "bw_models_zone": "kmod_bw_kino_tex_13",
+   "bw_models_mod_folder": "bw_kino_tex_13",
+   "built_zone": "kmod_bw_kino_v1041_p13",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_13\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p13.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p13",
+   "agree": false
+  },
+  {
+   "pack": "pack_14",
+   "bw_models_zone": "kmod_bw_kino_tex_14",
+   "bw_models_mod_folder": "bw_kino_tex_14",
+   "built_zone": "kmod_bw_kino_v1041_p14",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_14\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p14.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p14",
+   "agree": false
+  },
+  {
+   "pack": "pack_15",
+   "bw_models_zone": "kmod_bw_kino_tex_15",
+   "bw_models_mod_folder": "bw_kino_tex_15",
+   "built_zone": "kmod_bw_kino_v1041_p15",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_15\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p15.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p15",
+   "agree": false
+  },
+  {
+   "pack": "pack_16",
+   "bw_models_zone": "kmod_bw_kino_tex_16",
+   "bw_models_mod_folder": "bw_kino_tex_16",
+   "built_zone": "kmod_bw_kino_v1041_p16",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_16\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p16.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p16",
+   "agree": false
+  },
+  {
+   "pack": "pack_17",
+   "bw_models_zone": "kmod_bw_kino_tex_17",
+   "bw_models_mod_folder": "bw_kino_tex_17",
+   "built_zone": "kmod_bw_kino_v1041_p17",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_17\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p17.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p17",
+   "agree": false
+  },
+  {
+   "pack": "pack_18",
+   "bw_models_zone": "kmod_bw_kino_tex_18",
+   "bw_models_mod_folder": "bw_kino_tex_18",
+   "built_zone": "kmod_bw_kino_v1041_p18",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_18\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p18.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p18",
+   "agree": false
+  },
+  {
+   "pack": "pack_19",
+   "bw_models_zone": "kmod_bw_kino_tex_19",
+   "bw_models_mod_folder": "bw_kino_tex_19",
+   "built_zone": "kmod_bw_kino_v1041_p19",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_19\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p19.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p19",
+   "agree": false
+  },
+  {
+   "pack": "pack_20",
+   "bw_models_zone": "kmod_bw_kino_tex_20",
+   "bw_models_mod_folder": "bw_kino_tex_20",
+   "built_zone": "kmod_bw_kino_v1041_p20",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_20\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p20.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p20",
+   "agree": false
+  },
+  {
+   "pack": "pack_21",
+   "bw_models_zone": "kmod_bw_kino_tex_21",
+   "bw_models_mod_folder": "bw_kino_tex_21",
+   "built_zone": "kmod_bw_kino_v1041_p21",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_21\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p21.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p21",
+   "agree": false
+  },
+  {
+   "pack": "pack_22",
+   "bw_models_zone": "kmod_bw_kino_tex_22",
+   "bw_models_mod_folder": "bw_kino_tex_22",
+   "built_zone": "kmod_bw_kino_v1041_p22",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_22\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p22.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p22",
+   "agree": false
+  },
+  {
+   "pack": "pack_23",
+   "bw_models_zone": "kmod_bw_kino_tex_23",
+   "bw_models_mod_folder": "bw_kino_tex_23",
+   "built_zone": "kmod_bw_kino_v1041_p23",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_23\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p23.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p23",
+   "agree": false
+  },
+  {
+   "pack": "pack_24",
+   "bw_models_zone": "kmod_bw_kino_tex_24",
+   "bw_models_mod_folder": "bw_kino_tex_24",
+   "built_zone": "kmod_bw_kino_v1041_p24",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_24\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p24.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p24",
+   "agree": false
+  },
+  {
+   "pack": "pack_25",
+   "bw_models_zone": "kmod_bw_kino_tex_25",
+   "bw_models_mod_folder": "bw_kino_tex_25",
+   "built_zone": "kmod_bw_kino_v1041_p25",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_25\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p25.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p25",
+   "agree": false
+  },
+  {
+   "pack": "pack_26",
+   "bw_models_zone": "kmod_bw_kino_tex_26",
+   "bw_models_mod_folder": "bw_kino_tex_26",
+   "built_zone": "kmod_bw_kino_v1041_p26",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_26\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p26.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p26",
+   "agree": false
+  },
+  {
+   "pack": "pack_27",
+   "bw_models_zone": "kmod_bw_kino_tex_27",
+   "bw_models_mod_folder": "bw_kino_tex_27",
+   "built_zone": "kmod_bw_kino_v1041_p27",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_27\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p27.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p27",
+   "agree": false
+  },
+  {
+   "pack": "pack_28",
+   "bw_models_zone": "kmod_bw_kino_tex_28",
+   "bw_models_mod_folder": "bw_kino_tex_28",
+   "built_zone": "kmod_bw_kino_v1041_p28",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_28\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p28.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p28",
+   "agree": false
+  },
+  {
+   "pack": "pack_29",
+   "bw_models_zone": "kmod_bw_kino_tex_29",
+   "bw_models_mod_folder": "bw_kino_tex_29",
+   "built_zone": "kmod_bw_kino_v1041_p29",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_29\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p29.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p29",
+   "agree": false
+  },
+  {
+   "pack": "pack_30",
+   "bw_models_zone": "kmod_bw_kino_tex_30",
+   "bw_models_mod_folder": "bw_kino_tex_30",
+   "built_zone": "kmod_bw_kino_v1041_p30",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_30\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p30.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p30",
+   "agree": false
+  },
+  {
+   "pack": "pack_31",
+   "bw_models_zone": "kmod_bw_kino_tex_31",
+   "bw_models_mod_folder": "bw_kino_tex_31",
+   "built_zone": "kmod_bw_kino_v1041_p31",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_31\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p31.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p31",
+   "agree": false
+  },
+  {
+   "pack": "pack_32",
+   "bw_models_zone": "kmod_bw_kino_tex_32",
+   "bw_models_mod_folder": "bw_kino_tex_32",
+   "built_zone": "kmod_bw_kino_v1041_p32",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_32\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p32.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p32",
+   "agree": false
+  },
+  {
+   "pack": "pack_33",
+   "bw_models_zone": "kmod_bw_kino_tex_33",
+   "bw_models_mod_folder": "bw_kino_tex_33",
+   "built_zone": "kmod_bw_kino_v1041_p33",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_33\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p33.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p33",
+   "agree": false
+  },
+  {
+   "pack": "pack_34",
+   "bw_models_zone": "kmod_bw_kino_tex_34",
+   "bw_models_mod_folder": "bw_kino_tex_34",
+   "built_zone": "kmod_bw_kino_v1041_p34",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_34\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p34.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p34",
+   "agree": false
+  },
+  {
+   "pack": "pack_35",
+   "bw_models_zone": "kmod_bw_kino_tex_35",
+   "bw_models_mod_folder": "bw_kino_tex_35",
+   "built_zone": "kmod_bw_kino_v1041_p35",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_35\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p35.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p35",
+   "agree": false
+  },
+  {
+   "pack": "pack_36",
+   "bw_models_zone": "kmod_bw_kino_tex_36",
+   "bw_models_mod_folder": "bw_kino_tex_36",
+   "built_zone": "kmod_bw_kino_v1041_p36",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_36\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p36.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p36",
+   "agree": false
+  },
+  {
+   "pack": "pack_37",
+   "bw_models_zone": "kmod_bw_kino_tex_37",
+   "bw_models_mod_folder": "bw_kino_tex_37",
+   "built_zone": "kmod_bw_kino_v1041_p37",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_37\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p37.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p37",
+   "agree": false
+  },
+  {
+   "pack": "pack_38",
+   "bw_models_zone": "kmod_bw_kino_tex_38",
+   "bw_models_mod_folder": "bw_kino_tex_38",
+   "built_zone": "kmod_bw_kino_v1041_p38",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_38\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p38.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p38",
+   "agree": false
+  },
+  {
+   "pack": "pack_39",
+   "bw_models_zone": "kmod_bw_kino_tex_39",
+   "bw_models_mod_folder": "bw_kino_tex_39",
+   "built_zone": "kmod_bw_kino_v1041_p39",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_39\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p39.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p39",
+   "agree": false
+  },
+  {
+   "pack": "pack_40",
+   "bw_models_zone": "kmod_bw_kino_tex_40",
+   "bw_models_mod_folder": "bw_kino_tex_40",
+   "built_zone": "kmod_bw_kino_v1041_p40",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_40\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p40.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p40",
+   "agree": false
+  },
+  {
+   "pack": "pack_41",
+   "bw_models_zone": "kmod_bw_kino_tex_41",
+   "bw_models_mod_folder": "bw_kino_tex_41",
+   "built_zone": "kmod_bw_kino_v1041_p41",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_41\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p41.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p41",
+   "agree": false
+  },
+  {
+   "pack": "pack_42",
+   "bw_models_zone": "kmod_bw_kino_tex_42",
+   "bw_models_mod_folder": "bw_kino_tex_42",
+   "built_zone": "kmod_bw_kino_v1041_p42",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_42\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p42.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p42",
+   "agree": false
+  },
+  {
+   "pack": "pack_43",
+   "bw_models_zone": "kmod_bw_kino_tex_43",
+   "bw_models_mod_folder": "bw_kino_tex_43",
+   "built_zone": "kmod_bw_kino_v1041_p43",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_43\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p43.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p43",
+   "agree": false
+  },
+  {
+   "pack": "pack_44",
+   "bw_models_zone": "kmod_bw_kino_tex_44",
+   "bw_models_mod_folder": "bw_kino_tex_44",
+   "built_zone": "kmod_bw_kino_v1041_p44",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_44\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p44.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p44",
+   "agree": false
+  },
+  {
+   "pack": "pack_45",
+   "bw_models_zone": "kmod_bw_kino_tex_45",
+   "bw_models_mod_folder": "bw_kino_tex_45",
+   "built_zone": "kmod_bw_kino_v1041_p45",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_45\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p45.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p45",
+   "agree": false
+  },
+  {
+   "pack": "pack_46",
+   "bw_models_zone": "kmod_bw_kino_tex_46",
+   "bw_models_mod_folder": "bw_kino_tex_46",
+   "built_zone": "kmod_bw_kino_v1041_p46",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_46\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p46.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p46",
+   "agree": false
+  },
+  {
+   "pack": "pack_47",
+   "bw_models_zone": "kmod_bw_kino_tex_47",
+   "bw_models_mod_folder": "bw_kino_tex_47",
+   "built_zone": "kmod_bw_kino_v1041_p47",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_47\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p47.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p47",
+   "agree": false
+  },
+  {
+   "pack": "pack_48",
+   "bw_models_zone": "kmod_bw_kino_tex_48",
+   "bw_models_mod_folder": "bw_kino_tex_48",
+   "built_zone": "kmod_bw_kino_v1041_p48",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_48\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p48.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p48",
+   "agree": false
+  },
+  {
+   "pack": "pack_49",
+   "bw_models_zone": "kmod_bw_kino_tex_49",
+   "bw_models_mod_folder": "bw_kino_tex_49",
+   "built_zone": "kmod_bw_kino_v1041_p49",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_49\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p49.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p49",
+   "agree": false
+  },
+  {
+   "pack": "pack_50",
+   "bw_models_zone": "kmod_bw_kino_tex_50",
+   "bw_models_mod_folder": "bw_kino_tex_50",
+   "built_zone": "kmod_bw_kino_v1041_p50",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_50\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p50.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p50",
+   "agree": false
+  },
+  {
+   "pack": "pack_51",
+   "bw_models_zone": "kmod_bw_kino_tex_51",
+   "bw_models_mod_folder": "bw_kino_tex_51",
+   "built_zone": "kmod_bw_kino_v1041_p51",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_51\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p51.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p51",
+   "agree": false
+  },
+  {
+   "pack": "pack_52",
+   "bw_models_zone": "kmod_bw_kino_tex_52",
+   "bw_models_mod_folder": "bw_kino_tex_52",
+   "built_zone": "kmod_bw_kino_v1041_p52",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_52\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p52.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p52",
+   "agree": false
+  },
+  {
+   "pack": "pack_53",
+   "bw_models_zone": "kmod_bw_kino_tex_53",
+   "bw_models_mod_folder": "bw_kino_tex_53",
+   "built_zone": "kmod_bw_kino_v1041_p53",
+   "built_ff": "F:\\bw_p0_run\\kino_v1041_split_256\\pack_53\\build\\register\\fastfiles\\kmod_bw_kino_v1041_p53.ff",
+   "in_register_manifest": true,
+   "installer_mod_folder": "bw_kino_v1041_p53",
+   "agree": false
+  }
+ ]
+}
