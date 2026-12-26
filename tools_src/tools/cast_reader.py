@@ -1,7 +1,7 @@
 """cast_reader.py (Claude 2, 2026-12-06): GrayWolf .cast model/anim -> the same dicts as semodel_reader.read() and
 seanim_reader.read_keys(), so tools/bo3_viewmodel_glb.py can take Cast input without a second pipeline.
 
-Uses the vendored, unmodified MIT reader in tools/third_party/cast. Read-only.
+Uses the vendored MIT reader with a local file-close fix in tools/third_party/cast. Read-only.
 Cast animation curves are per component (tx, ty, tz, rq, sx, sy, sz) with their own key frames; components are merged
 per bone on the union of key frames with linear interpolation (Cast curves are linear between keys).
 """
