@@ -19,10 +19,11 @@ import import_sources as IS
 import model_convert as MC
 
 from . import PortError
-from . import assets as A, check, isolation as I, model as M, navmesh, port as P, registry as G, schema as S, solid
+from . import air, assets as A, check, cod_form, isolation as I, model as M, navmesh, port as P, registry as G, schema as S, solid
 
 CAP, JOBS = 1024, 4                                              # a map has hundreds of pictures: 1024 is what its walls and floors get
 INCH = {"m": 39.3701, "cm": 0.393701, "mm": 0.0393701, "in": 1.0, "ft": 12.0, "wu": 120.0, "jms": 1.2}      # wu: one unit of Halo, ten feet; jms: a hundredth of it, as its kits write
+RULES = 4                                                        # goes up when the same map comes out better: finished maps of before are then not used again (bw_auto_port.ready_map)
 CLIP = "bw_clip_player"                                          # a wall that is solid but never drawn
 SIDE = (900, 60000)                                              # a map between 23 m and 1.5 km across is believed
 ZOMBIES = re.compile(r"^(zombie_door|zombie_debris|zombie_vending|zombie_spawner|player_volume|initial_spawn_points|treasure_chest_use|zombie_vending_upgrade)$")
@@ -78,8 +79,11 @@ def cod(path, key, to, raw, name=None, log=print, **k):
             raw["game"] = str(json.load(f).get("game") or "Call of Duty").lower()
         raw["game"] = "t7" if raw["game"] == "bo3" else raw["game"]
         raw["export"] = _export(path)
-        if _has_zombies(stem + ".map_ents"):
-            return path                                          # already Zombies: read where it lies, never changed there
+        whole = _has_zombies(stem + ".map_ents")                 # already Zombies: taken over as it is
+        if os.path.isfile(stem + ".map_ents"):                   # names: ghosts_import looks at the names of the others itself
+            path = cod_form.ready(path, os.path.join(os.path.dirname(to), "level"), _entities(stem + ".map_ents"), names=whole, log=log)
+        if whole:
+            return path                                          # the export itself is never changed
         if raw["game"] == "t7":
             return SRC.from_export(path, key, to, log)
     elif raw["game"] == "auto":
@@ -184,6 +188,26 @@ def _special(d, special, key):
     return flags
 
 
+# 12-26: classnames of bw_any_game.py's entity lists that are a place where a player starts
+OTHER_STARTS = {"player_start", "info_player_start", "info_player_deathmatch", "info_player_coop", "spirit", "safe"}
+
+
+def other_game(e):
+    """one entry of schema blackwing.other_game_entities/1 ({classname, origin "x y z", angles "p y r"}) -> the list's own form"""
+    try:
+        at = e["origin"]
+        at = [float(v) for v in (at.split() if isinstance(at, str) else at)]
+        ang = e.get("angles") or "0 0 0"
+        ang = [float(v) for v in (ang.split() if isinstance(ang, str) else ang)]
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+    if len(at) != 3 or not np.isfinite(at).all():
+        return None
+    c = str(e.get("classname") or "unknown")
+    return {"type": "player_spawn" if c.lower() in OTHER_STARTS else c, "position": at,
+            "yaw": ang[1] if len(ang) > 1 and np.isfinite(ang[1]) else 0, "name": str(e.get("name") or "")}
+
+
 def _places(path, G, flags):
     """the list of places -> entities as Call of Duty names them (so mp_to_zm finds them), number of spawns"""
     if not path.lower().endswith(".json"):                       # an entity list of the game's own kind, already in inches
@@ -192,9 +216,19 @@ def _places(path, G, flags):
         import mp_to_zm as Z
         return e, len(Z.spots_of(e))
     d = S.read(path)
+    if str(d.get("schema", "")).startswith("blackwing.source_entities/"):          # bw_full_map_export.py: the game's own list as JSON
+        import mp_to_zm as Z
+        e = [{str(a): str(b) for a, b in q.items()} for q in d.get("entities") or [] if isinstance(q, dict)]
+        e = [q for q in IS.resolve_numbered_keys(e) if q.get("classname") != "worldspawn"]
+        return e, len(Z.spots_of(e))
+    if str(d.get("schema", "")).startswith("blackwing.other_game_entities/"):      # bw_any_game.py: inches, Z up
+        d = {"space": "game", "entities": [other_game(e) for e in d.get("entities") or []]}
     G = np.eye(3) if d.get("space", "source") == "game" else G
     out, n, other = [], 0, {}
     for e in d["entities"]:
+        if e is None:
+            other["unreadable"] = other.get("unreadable", 0) + 1
+            continue
         if "kv" in e:
             out.append({str(a): str(b) for a, b in e["kv"].items()})
             continue
@@ -502,13 +536,19 @@ def scaffold(to, key, made, zones, mode, agent, log=print, tries=12):
         except Z.PlanError:
             if best is None:
                 raise
-            break
+            new = [] if best[2] else now["ways"][len(best[1]["ways"]):]
+            if not new:
+                break
+            log("the plan falls apart with these ledges closed: a box stands just past the edge of each")      # on the edge itself it would close a narrow path along it
+            now = dict(now, ways=best[1]["ways"], plugs=now["plugs"] + [[(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, max(p[2], q[2]), 16.0] for p, q in new])
+            continue
         q = r[2]
         if given is None or mode == "preserve" and q["report"].get("extinction"):
             return r
-        have = {m.name for m in r[0]}
-        shapes, res = solid.make(list(r[0]) + [m for m in Z.glb_meshes(q["glb"], ents=r[1]) if m.name.startswith("brushmodel_") and m.name not in have], None, [], lambda *a: None)
-        ask = solid.data(shapes, key, "", res), S.read(os.path.join(made, "nav.json")), S.read(os.path.join(q["handoff"], "entities.json"))["entities"], agent
+        have, plan = {m.name for m in r[0]}, S.read(os.path.join(made, "nav.json"))
+        shapes, res = solid.make(list(r[0]) + [m for m in Z.glb_meshes(q["glb"], ents=r[1]) if m.name.startswith("brushmodel_") and m.name not in have],
+                                 np.array(plan.get("points") or [], float).reshape(-1, 3), [], lambda *a: None)      # with the floor: the finished map gets these shapes, and without it every prop is a block
+        ask = solid.data(shapes, key, "", res), plan, S.read(os.path.join(q["handoff"], "entities.json"))["entities"], agent
         dead = navmesh.dead_doors(*ask)
         gaps, hops = ([], []) if dead else navmesh.ways_round(*ask)
         score = (q["report"]["result"] != "PASS", len(dead), 99 * bool(dead) or len(gaps) + len(hops), -len(q["report"]["doors"]))
@@ -683,7 +723,7 @@ def _build(path, at, slot, reg, name, adapter, game, colour, entities, extinctio
 
     cols = os.path.splitext(path)[0] + "_collision.json"         # GrayWolf keeps the invisible walls as exact bodies
     exact = []
-    if adapter == "cod" and os.path.isfile(cols):
+    if adapter == "cod" and os.path.isfile(cols) and not any(m.name.startswith(IS.ORIGINAL) for m in meshes):      # else they are in the map already, with all its other bodies
         exact = [np.array([q[:4] for q in b["sides"]], float) for b in S.read(cols).get("brushes", []) if b["contents"] & IS.PLAYER_CLIP]
         meshes = [m for m in meshes if m.name != "world_clip/bw_clip_player"]
     have = {m.name for m in meshes}                              # the doors the scaffold built stand only in the finished map
@@ -723,6 +763,10 @@ def _build(path, at, slot, reg, name, adapter, game, colour, entities, extinctio
     with open(os.path.join(home, "tour_report.md"), "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     scene(glb, home, rows, own)
+    lit = air.into(home, own, path, air.places_of(next((p for r, p in raw["files"] if r == "entities"), "-")), log)      # lamps, room brightness and sky of the source
+    env["sky"].update(picture=lit["sky"], picture_from=lit["sky_from"], picture_is_the_games_own=lit["sky_is_the_games_own"])
+    env["lamps"] = {"count": lit["lamps"], "from": lit["lamps_from"], "rooms_with_a_brightness": lit["rooms"], "where": "geometry/scene.glb (KHR_lights_punctual)"}
+    S.write(os.path.join(home, "environment.json"), env)
     log("walkable net ...")
     rep, mesh = navmesh.into(home, agent, log=log, keep=0 if done else Z.SPAWN_MIN)      # after the renaming: it writes the map's own name and its rows into the tour report
     listed = [e for e in listed if e["id"] not in rep.get("taken_out", ())]
@@ -746,14 +790,14 @@ def _build(path, at, slot, reg, name, adapter, game, colour, entities, extinctio
     for e in listed:
         roles[e["role"]] = roles.get(e["role"], 0) + 1
     word = I.WORD
-    man = dict(P._head(raw, raw["turned"], raw["scale"]), mode="zombies", extinction=tour.get("extinction"),
+    man = dict(P._head(raw, raw["turned"], raw["scale"]), mode="zombies", rules=RULES, extinction=tour.get("extinction"),
                geometry={"gltf": "geometry/rooms/map/map.gltf", "obj": "geometry/rooms/map/map.obj", "scene": "geometry/scene.glb", "converter": "geometry/scene.glb", "triangles": int(sum(r["triangles"] for r in rooms)),
                          "vertices": int(sum(len(p[1]) for p in prims)), "materials": len(used), "surfaces": [{"material": p[0], "triangles": len(p[4]), "solid": bool(soft(back[p[0]]))} for p in prims], "bounds": rooms[0]["bounds"]},
                collision={"path": "collision.json", "boxes": len(shapes.boxes), "hulls": len(shapes.hulls), "movers": len(shapes.movers), "origin": origin, **res}, entities={"path": "entities.json", "count": len(listed), "roles": [{"role": r, "count": c} for r, c in sorted(roles.items())]},
                models={"path": "models.json", "count": len(props), "placed": sum(p["count"] for p in props), "triangles": sum(p["triangles"] for p in props)},
                zones=[{k: z[k] for k in ("name", "cells", "spawners")} for z in tour["zones"]], doors=[{"id": d["id"], "kind": d["kind"], "cost": int(d["cost"]), "width": float(d["width"])} for d in tour["doors"]],
                scaffold={"added": not done, "why": "%d Zombies parts were in the source" % done if done else "the source is no Zombies map: zones, doors, windows, spawners, wall-buys, box, perks and power were added"},
-               nav={"path": "nav.json" if nav else None, "mesh": mesh}, environment={"path": "environment.json", **{k: env[k]["origin"] for k in ("sky", "sun", "fog")}, "lights": len(env["lights"])}, standalone=I.head(slot), tour={"result": tour["result"], "path": "tour_report.json", "checks": [{"check": q["check"], "result": word[q["ok"]], "found": q["found"]} for q in tour["rows"]]},
+               nav={"path": "nav.json" if nav else None, "mesh": mesh}, environment={"path": "environment.json", **{k: env[k]["origin"] for k in ("sky", "sun", "fog")}, "lights": max(len(env["lights"]), lit["lamps"])}, standalone=I.head(slot), tour={"result": tour["result"], "path": "tour_report.json", "checks": [{"check": q["check"], "result": word[q["ok"]], "found": q["found"]} for q in tour["rows"]]},
                textures=rows, flags=flags)
     man["counts"] = {"rooms": len(rooms), "entities": len(listed), "entities_by_role": roles, "models": len(props), "textures": len(tex)}
     man["registry"] = (reg, slot)

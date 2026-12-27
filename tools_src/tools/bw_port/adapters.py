@@ -5,7 +5,7 @@ raw = {kind, adapter, game, name, display, known (unit and axes are Call of Duty
 
 A preset is a small JSON beside the model (<model>.preset.json) or given by hand; every field may be left out:
   weapon:   {"name", "display", "archetype", "view", "world", "stats": {"damage", "rpm", "clip", "reserve", "reload_s", "pellets"}, "forward": [1,0,0],
-             "clips": {"fire": "Shoot"}, "sounds": {"fire": "bang.wav"}, "licence"}
+             "clips": {"fire": "Shoot"}, "sounds": {"fire": "bang.wav"}, "licence", "called": its name in the game it comes from}
   operator: {"name", "display", "faction": "LIGHT|DARK", "role", "voice", "head", "gear": [], "id", "variant", "camo", "lego": true, "clips", "licence"}"""
 import json
 import os
@@ -20,7 +20,7 @@ from . import model as M
 
 MODELS = (".cast", ".semodel", ".xmodel_export", ".glb", ".gltf", ".fbx", ".obj")
 COD = (".cast", ".semodel", ".xmodel_export")
-FIELDS = ("name", "display", "archetype", "view", "world", "faction", "role", "voice", "head", "variant", "camo", "units", "licence")
+FIELDS = ("name", "display", "called", "archetype", "view", "world", "faction", "role", "voice", "head", "variant", "camo", "units", "licence")
 SOUNDS = (".wav", ".flac", ".mp3", ".ogg")
 HEAD = r"head|hair|face|helmet|hat|mask|beard|eye"
 GEAR = r"gear|backpack|pack|vest|pouch|belt|holster|strap|cape|armou?r|rig"
@@ -66,7 +66,7 @@ def _lod(n):
 
 
 def _raw(kind, adapter, game, name, preset, **k):
-    r = {"kind": kind, "adapter": adapter, "game": game, "name": A.C.asset_name(preset.get("name") or name), "display": preset.get("display") or preset.get("name") or name, "known": False, "files": [], "parts": [],
+    r = {"kind": kind, "adapter": adapter, "game": game, "name": A.C.asset_name(preset.get("name") or name), "display": preset.get("display") or preset.get("name") or (A.title(preset["called"]) if preset.get("called") else name), "known": False, "files": [], "parts": [],
          "pictures": {}, "colours": {}, "clips": [], "sounds": {}, "stats": {}, "preset": preset, "licence": preset.get("licence") or "unknown: ask the maker before you share it", "flags": []}
     r.update(k)
     if preset.get("_file"):
@@ -112,7 +112,9 @@ def cod(kind, path, work, preset=None, game="auto", anims=None, sounds=None, sta
     preset, stem, folder = _preset(path, preset, more), _lod(path), os.path.dirname(path)
     home = os.path.dirname(folder) if _lod(folder) == stem else folder       # GrayWolf: models/<name>/<name>_LOD0.cast; Greyhound: the same
     base = re.sub(r"^(viewmodel|vm|weapon|wm|worldmodel|mp_body|sp_body|mp_fullbody|body|fullbody|c)_", "", stem)
-    raw = _raw(kind, "cod", game if game != "auto" else _game(path), base if kind == "weapon" else stem, preset, known=True)
+    twin = os.path.splitext(path)[0] + ".glb"
+    export = kind == "weapon" and os.path.isfile(twin) and os.path.isfile(os.path.join(M.export_root(folder), "export_report.json"))
+    raw = _raw(kind, "cod", game if game != "auto" else _game(path), os.path.splitext(os.path.basename(path))[0] if export else base if kind == "weapon" else stem, preset, known=True)
     index = {}
 
     def beside(names):
@@ -129,13 +131,19 @@ def cod(kind, path, work, preset=None, game="auto", anims=None, sounds=None, sta
         raw["files"].append((part, p))
         q = os.path.dirname(p)
         own = _own_gun(q, d, work)
+        if export and os.path.isfile(os.path.splitext(p)[0] + ".glb"):      # the export's own list of pictures, read with the .glb beside it
+            g = M.read(os.path.splitext(p)[0] + ".glb", work, log)
+            raw["flags"] += [f for f in g["flags"] if f["code"].startswith("picture")]
+            for m, r in g["materials"].items():
+                own[m] = A.pbr_pictures(m, r, os.path.join(work, "_slots"))
+                raw["colours"][m] = r["colour"][:3]
         if q not in index:
             index[q] = IS.ghosts_folder(q)
         for m in {m["m"] for m in d["meshes"] if m["m"]}:
             raw["pictures"].setdefault(m, own.get(m) or IS.ghosts_pictures(m, index[q]))
     given = lambda k, kinds=COD: _named(preset, k, folder, preset[k], kinds) if preset.get(k) else None
     if kind == "weapon":
-        view = given("view") or (path if not re.match(r"(weapon|wm|worldmodel)_", stem) else beside(["viewmodel_" + base, "vm_" + base]))
+        view = given("view") or (path if export or not re.match(r"(weapon|wm|worldmodel)_", stem) else beside(["viewmodel_" + base, "vm_" + base]))
         world = given("world") or (path if view != path else beside(["weapon_" + base, "wm_" + base, "worldmodel_" + base]))
         for part, p in (("viewmodel", view), ("worldmodel", world)):
             if p:
@@ -154,8 +162,13 @@ def cod(kind, path, work, preset=None, game="auto", anims=None, sounds=None, sta
         if os.path.isdir(d):
             for f in sorted(os.listdir(d)):
                 n, e = os.path.splitext(f.lower())
-                if e in (".seanim", ".cast") and any(n.startswith(s + "_") for s in stems) and _lod(f) != _lod(path):
+                if e in (".seanim", ".cast") and (export or any(n.startswith(s + "_") for s in stems)) and _lod(f) != _lod(path):
                     files.setdefault(n, os.path.join(d, f))
+        if export and files:                                     # every clip here is this gun's, also those for things that can be put on it
+            s = A.gun_stem(files)
+            words = {w for v in A.WORDS["weapon"].values() for w in v}
+            asked = {A.plain(v) for v in (preset.get("clips") or {}).values()}
+            stems, files = [s], {n: f for n, f in files.items() if n in asked or s and n.startswith(s + "_") and n[len(s) + 1:] in words}
         if files:
             raw["clips"] = _cod_clips(kind, files, stems, preset, raw)
             break
@@ -196,15 +209,20 @@ def _game(path):
 
 def _cod_clips(kind, files, stems, preset, raw):
     from bw_asset_readers import read_anim
-    out, rest = [], {b[0]: (b[3], b[4]) for _w, p in reversed(raw["parts"]) for b in p["bones"]}
+    got, out, rest = [], [], {b[0]: (b[3], b[4]) for _w, p in reversed(raw["parts"]) for b in p["bones"]}
     for slot, n in {**A.choose(kind, files, stems), **{k: A.plain(v) for k, v in (preset.get("clips") or {}).items()}}.items():
         if n not in files:
             raise PortError("the preset names a clip that is not there: %s" % n)
         a = read_anim(files[n])
         raw["files"].append(("clip:" + slot, files[n]))
-        out.append(A.absolute({"slot": slot, "name": n, "fps": a["fps"], "source_fps": a["fps"], "frames": a["frames"], "tracks": {b.lower(): t for b, t in a["tracks"].items()}, "notes": a.get("notes") or [],
+        got.append({"slot": slot, "name": n, "fps": a["fps"], "source_fps": a["fps"], "frames": a["frames"], "tracks": {b.lower(): t for b, t in a["tracks"].items()}, "notes": a.get("notes") or [],
                     "modifiers": {b.lower(): v for b, v in (a.get("modifiers") or {}).items()}, "anim_type": a.get("anim_type") or 0,
-                               "modes": {b.lower(): m for b, m in (a.get("modes") or {}).items()}}, rest, raw["flags"], raw["name"]))
+                               "modes": {b.lower(): m for b, m in (a.get("modes") or {}).items()}})
+    parts = A.from_rest(got, rest) if kind == "weapon" else ()
+    if parts:
+        raw["flags"].append(M.flag("clip_parts_from_rest", raw["name"], "%s: the clips call their places absolute, but count them from the rest place" % ", ".join(sorted(parts)[:6])))
+    for c in got:
+        out.append(A.absolute(c, rest, raw["flags"], raw["name"]))
     return out
 
 
@@ -290,9 +308,28 @@ def generic(kind, path, work, preset=None, game="auto", anims=None, sounds=None,
     return raw
 
 
+def _twin(path, k):
+    """a gun of our own Call of Duty export lies there as .glb and as .cast. The .cast has the bones as the game has them, and the gun's own
+    moves fit only those: until 12-26 the .glb was taken and every gun got BO7's stand-in moves"""
+    cast = os.path.splitext(path)[0] + ".cast"
+    if not path.lower().endswith(".glb") or not os.path.isfile(cast) or not os.path.isfile(os.path.join(M.export_root(os.path.dirname(os.path.abspath(path))), "export_report.json")):
+        return path, k
+    more = []
+    for q in k.get("more") or []:
+        if q.startswith("world=") and q.lower().endswith(".glb"):
+            w = q[6:-4] + ".cast"
+            if not os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(path)), w)):
+                return path, k
+            q = "world=" + w
+        more.append(q)
+    return cast, dict(k, more=more)
+
+
 def load(kind, path, work, adapter="auto", **k):
     if not os.path.exists(path):
         raise PortError("not there: %s" % path)
+    if adapter == "auto" and kind == "weapon":
+        path, k = _twin(path, k)
     if adapter == "auto":
         adapter = "cod" if is_cod(path) else "generic"
     return {"cod": cod, "generic": generic}[adapter](kind, path, work, **k)

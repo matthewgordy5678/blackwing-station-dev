@@ -8,6 +8,7 @@ import os
 import re
 
 import numpy as np
+from PIL import Image
 
 import bw_gltf_transform as GT
 import bw_operator_rig as RIG
@@ -40,9 +41,23 @@ def inside(root, folder, name):
     return p if os.path.normcase(p).startswith(os.path.normcase(os.path.join(root, ""))) else None
 
 
+def export_root(folder, up=3):
+    """the folder of a Blackwing export a model sits in (the one with export_report.json), else the model's own folder"""
+    here = os.path.realpath(folder)
+    for _ in range(up + 1):
+        if os.path.isfile(os.path.join(here, "export_report.json")):
+            return here
+        parent = os.path.dirname(here)
+        if parent == here:
+            break
+        here = parent
+    return folder
+
+
 def beside(folder, name, flags):
-    """a picture a model file names -> its path or None"""
-    p = inside(folder, folder, name)
+    """a picture a model file names -> its path or None. 12-26: inside the model's own export too (geometry/x.glb names
+    ../textures/dds/y.dds), never outside it"""
+    p = inside(export_root(folder), folder, name)
     if p and os.path.isfile(p):
         return p
     flags.append(flag("picture_missing", name, "the file names a picture that is not there", "review") if p else
@@ -130,9 +145,19 @@ def _buffers(path):
             raise PortError("%s names a data file outside its own folder: %s" % (os.path.basename(path), u))
 
 
+def old_scale(js):
+    """True for a file tools/bw_open_models.py wrote before 12-26 11:25: its inches hang under a root of 0.01 where 0.0254 belongs, so everything
+    comes out 2.54 times too small. Greyhound's files have a 0.01 root too, but they are centimetres: those are right"""
+    root = (js.get("nodes") or [{}])[0]
+    m = root.get("matrix") or [0]
+    return (js.get("asset") or {}).get("generator") == "Blackwing" and root.get("name") == "cod_to_gltf" and abs(float(m[0]) - .01) < 1e-9
+
+
 def read_gltf(path, work, axes=MODEL, pictures=True, unit_cm=100.0):
     _buffers(path)
     js, bufs = IS._gltf_load(path)
+    if old_scale(js):
+        unit_cm *= CM
     bad = [e for e in js.get("extensionsRequired", []) if e in IS.UNSUPPORTED_GLTF]
     if bad:
         raise PortError("%s is compressed (%s): export it without compression, or as FBX" % (os.path.basename(path), ", ".join(bad)))
@@ -279,7 +304,9 @@ def _materials(js, bufs, path, work, flags, names):
         if not ref:
             return None
         t = js["textures"][ref["index"]]
-        i = t.get("source", (t.get("extensions", {}).get("EXT_texture_webp") or {}).get("source"))
+        ext = t.get("extensions", {})
+        i = t.get("source", next((ext[k]["source"] for k in ("EXT_texture_webp", "MSFT_texture_dds", "KHR_texture_basisu")
+                                  if isinstance(ext.get(k), dict) and "source" in ext[k]), None))
         if i is None:
             return None
         if i not in made:
@@ -306,7 +333,72 @@ def _materials(js, bufs, path, work, flags, names):
             "rough_metal": picture(p.get("metallicRoughnessTexture")), "specgloss": picture(sg.get("specularGlossinessTexture")),
             "occlusion": picture(m.get("occlusionTexture")), "colour": p.get("baseColorFactor") or sg.get("diffuseFactor") or [1, 1, 1, 1],
             "roughness": p.get("roughnessFactor", 1.0) if p else None, "alpha": m.get("alphaMode", "OPAQUE").lower()}
+    _from_list(out, path, folder, flags)
     return out
+
+
+OLD_COD = ("waw", "bo1", "bo2")                                 # their shine picture is always bright = smooth, also where the list does not say "invert"
+
+MASKS = re.compile(r"~+([^&]+)-[rgba]&([^&]+)-[rgba]&([^&~]+)-", re.I)      # "~$white-r&flamer_ao-r&$black-...": one channel of each; a colour says -rgb
+
+
+def _from_list(mats, path, folder, flags):
+    """12-26: an export links only the colour picture in its model. Bump, shine and metal colour stand in its materials.json (blackwing.materials/1):
+    what the model itself does not name is taken from there, never a picture outside the export"""
+    root = export_root(os.path.dirname(os.path.abspath(path)))
+    if not os.path.isfile(os.path.join(root, "export_report.json")):
+        return
+    try:
+        with open(os.path.join(root, "materials.json"), encoding="utf-8-sig") as f:
+            lst = json.load(f)
+        rows = lst["materials"] if lst.get("schema") == "blackwing.materials/1" and isinstance(lst["materials"], dict) else {}
+    except (OSError, ValueError, KeyError, AttributeError):
+        return
+    for n, m in mats.items():
+        ch = (rows.get(n) or {}).get("channels") or {}
+        file = {k: beside(root, v["texture"], flags) for k, v in ch.items() if isinstance(v, dict) and isinstance(v.get("texture"), str)}
+        for k in ("albedo", "normal", "occlusion"):
+            m[k] = m.get(k) or file.get(k)
+        rough, spec = ch.get("roughness") or {}, file.get("specular")
+        if m.get("specgloss") or m.get("rough_metal"):
+            continue
+        masks = MASKS.match(str((ch.get("specular") or {}).get("source_image") or "")) if spec else None
+        shade = spec if masks else None                          # three grey masks in one picture are no metal colour; the shading among them is used
+        spec = None if masks else spec
+        if not file.get("roughness"):
+            if isinstance(rough.get("value"), (int, float)) and m.get("roughness") in (None, 1, 1.0):
+                m["roughness"] = float(rough["value"])
+        smooth = bool(rough.get("invert", lst.get("game") in OLD_COD))
+        if spec and spec == file.get("roughness") and rough.get("channel") == "a" and smooth:
+            m["specgloss"] = spec                                # colour of the metal, shine in the alpha: as it is
+            continue
+        try:
+            grey = _one_channel(file["roughness"], rough.get("channel"), smooth) if file.get("roughness") else None
+            os.makedirs(folder, exist_ok=True)
+            to = os.path.join(folder, re.sub(r"[^A-Za-z0-9_]+", "_", n)[:40] + "_" + hashlib.sha1(n.encode("utf-8")).hexdigest()[:8])
+            at = next((c for c, g in zip("rgb", masks.groups()) if re.search(r"_(ao|occ|o)$", g, re.I)), None) if masks else None
+            if at and not m.get("occlusion"):
+                _one_channel(shade, at, True).save(to + "_ao.png")
+                m["occlusion"] = to + "_ao.png"
+            if spec:
+                with Image.open(spec) as im:
+                    im = im.convert("RGB")
+                a = grey.resize(im.size) if grey else Image.new("L", im.size, int(round(255 * (1 - (m["roughness"] if m.get("roughness") is not None else .6)))))
+                im.putalpha(a.point(lambda v: min(v, 254)))
+                im.save(to + "_sg.png")
+                m["specgloss"] = to + "_sg.png"
+            elif grey:
+                grey.save(to + "_gls.png")
+                m["gloss"] = to + "_gls.png"
+        except (OSError, ValueError, SyntaxError, NotImplementedError) as e:
+            flags.append(flag("picture_unreadable", n, str(e)[:120], "review"))
+
+
+def _one_channel(path, channel, smooth):
+    """one channel of a picture as shine (bright = smooth)"""
+    with Image.open(path) as im:
+        g = im.convert("RGBA").getchannel({"r": 0, "g": 1, "b": 2, "a": 3}.get(channel, 0))
+    return g if smooth else g.point(lambda v: 255 - v)
 
 
 def read_obj(path, axes=MODEL, up=None):

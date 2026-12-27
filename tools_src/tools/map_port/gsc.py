@@ -5,6 +5,7 @@ again: it adds one map to the text that is installed and leaves every other line
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -150,6 +151,268 @@ def lift_starts(recipe, up=14):
     return s
 
 
+GRID = re.compile(r'    bw_f_row\("([\d /]+)", "([\d,.|-]+)"\);\n')
+
+
+def _cells(lines):
+    """[(squares, cells)] of bw_f_row -> {(square, cell): the floors in it}, read the way bw_f_get of the script reads them"""
+    out = {}
+    for keys, s in lines:
+        for one in s.split('|'):
+            k, _c, v = one.partition(',')
+            a = k.split('-')
+            for key in keys.split('/'):
+                for c in range(int(a[0]), int(a[-1]) + 1):
+                    out[key, c] = v
+    return out
+
+
+def _pack(cells, most=230):
+    """{(square, cell): floors} -> the fewest short lines: cells side by side with the same floor become "8-15", squares that are the same share a line"""
+    square = {}
+    for (key, c), v in cells.items():
+        square.setdefault(key, {})[c] = v
+    same = {}
+    for key, d in square.items():
+        runs = []
+        for c in sorted(d):
+            if runs and runs[-1][1] == c - 1 and runs[-1][2] == d[c]:
+                runs[-1][1] = c
+            else:
+                runs.append([c, c, d[c]])
+        same.setdefault('|'.join('%s,%s' % (a if a == b else '%d-%d' % (a, b), v) for a, b, v in runs), []).append(key)
+
+    def lines(parts, by):
+        got = ['']
+        for q in parts:
+            if got[-1] and len(got[-1]) + len(q) + 1 > most:
+                got.append('')
+            got[-1] += (by if got[-1] else '') + q
+        return got
+    return [(k, s) for text, keys in same.items() for k in lines(keys, '/') for s in lines(text.split('|'), '|')]
+
+
+def slim(t, i, solid):
+    """Kronos has one small room for the scripts of all maps, so a map brings only what the game reads (12-26: Shi No Numa was 752 KB too big).
+    The floor cells are written short, as the script has always read them. solid = the map has a floor file of its own (bw_m_tiles): then
+    bw_a_stream returns before it makes one of the old floor and wall pieces, so their list (bw_a_row) stays out, as on Blackwing Station."""
+    fs = functions(t)
+    of = lambda kind: sorted((n for n in fs if re.match(r'bw_m%d_%s\d+$' % (i, kind), n)), key=lambda n: int(re.search(r'\d+$', n).group()))
+    cut = []
+
+    def out(names, keep=0):
+        for n in names[keep:]:
+            call = '    %s();\n    waitframe();\n' % n
+            if t.count(call) != 1:
+                return False
+        for n in names[keep:]:
+            call = '    %s();\n    waitframe();\n' % n
+            cut.append((t.index(call), t.index(call) + len(call), ''))
+            cut.append((fs[n]['start'], fs[n]['end'] + (t[fs[n]['end']:fs[n]['end'] + 1] == '\n'), ''))
+        return True
+    rows = of('rows')
+    if solid and rows and all(re.fullmatch(r'\{\n(?:(?:    bw_a_row\("[^"\n]*", "[^"\n]*"\);[ \t]*(?://[^\n]*)?|[ \t]*)\n)*\}', t[fs[n]['body']:fs[n]['end']]) for n in rows):
+        out(rows)
+    grid = of('grd')
+    if grid:
+        text = [t[fs[n]['body'] + 2:fs[n]['end'] - 1] for n in grid]
+        rest = [GRID.sub('', q) for q in text]                          # what is no floor line: only where the grid starts, in the first function
+        old = [q for s in text for q in GRID.findall(s)]
+        cells = _cells(old)
+        new = _pack(cells)
+        if not any(r.strip() for r in rest[1:]) and re.fullmatch(r'(?:    level\.bw_f_o = [^\n]+\n)?', rest[0]) \
+                and _cells(new) == cells and sum(len(a) + len(b) for a, b in new) < sum(len(a) + len(b) for a, b in old):
+            put = ['    bw_f_row("%s", "%s");\n' % q for q in new]
+            put = [''.join(put[k:k + 150]) for k in range(0, len(put), 150)]
+            if len(put) <= len(grid) and out(grid, len(put)):
+                for k, (n, s) in enumerate(zip(grid, put)):
+                    cut.append((fs[n]['body'] + 2, fs[n]['end'] - 1, (rest[0] if not k else '') + s))
+    for a, b, s in sorted(cut, reverse=True):
+        t = t[:a] + s + t[b:]
+    return t
+
+
+def slim_all(t):
+    """the same for every map in the script; only a map whose bw_mN_set names a floor file loses its list of old pieces"""
+    for i in sorted(maps_in(t).values()):
+        t = slim(t, i, bool(re.search(r'level\.bw_m_tiles = "', body(t, 'bw_m%d_set' % i))))
+    return t
+
+
+# ---- the shortest form of the floor (12-26, Point of Contact was 139 KB too big): one row of cells after the other, equal cells side by side once
+FLOOR_RUN = """// 12-26: the floor written row by row: "row:first cell:end:how many-cells left out before,height,depth...|..." ; the rows stay in level.bw_f, because its size says "there is a floor"
+bw_f_run(s)
+{
+    foreach (one in strtok(s, "/"))
+    {
+        level.bw_f_t = strtok(one, ":");
+        level.bw_f_b = "r" + level.bw_f_t[level.bw_kia_z];
+        if (!isdefined(level.bw_f[level.bw_f_b]))
+        {
+            level.bw_f[level.bw_f_b] = [];
+        }
+        level.bw_f[level.bw_f_b][level.bw_f[level.bw_f_b].size] = one;
+    }
+    if (!isdefined(level.bw_f_gen))
+    {
+        level.bw_f_gen = level.bw_kia_z;
+    }
+    level.bw_f_gen++;
+}
+
+"""
+FLOOR_GET = """    level.bw_f_b = "r" + cy;
+    if (isdefined(level.bw_f[level.bw_f_b]))
+    {
+        foreach (line in level.bw_f[level.bw_f_b])
+        {
+            level.bw_f_t = strtok(line, ":");
+            if (cx < int(level.bw_f_t[1]) || cx >= int(level.bw_f_t[2]))
+            {
+                continue;
+            }
+            level.bw_f_u = level.bw_f_t[level.bw_kia_z] + ":" + level.bw_f_t[1];
+            if (!isdefined(level.bw_f_p[level.bw_f_u]))
+            {
+                level.bw_f_p[level.bw_f_u] = 1;
+                level.bw_f_y = int(level.bw_f_t[1]);
+                foreach (one in strtok(level.bw_f_t[3], "|"))
+                {
+                    level.bw_f_t = strtok(one, ",");
+                    level.bw_f_u = strtok(level.bw_f_t[level.bw_kia_z], "-");
+                    if (level.bw_f_u.size > 1)
+                    {
+                        level.bw_f_y += int(level.bw_f_u[1]);
+                    }
+                    level.bw_f_w = level.bw_f_y + int(level.bw_f_u[level.bw_kia_z]);
+                    while (level.bw_f_y < level.bw_f_w)
+                    {
+                        level.bw_f_c[cy + ":" + level.bw_f_y] = level.bw_f_t;
+                        level.bw_f_y++;
+                    }
+                }
+            }
+            level.bw_f_h = level.bw_f_c[cy + ":" + cx];
+            if (isdefined(level.bw_f_h))
+            {
+                return;
+            }
+        }
+    }
+"""
+FLOOR_HEAD = 'bw_f_get(cx, cy)\n{\n    level.bw_f_h = undefined;\n'
+RUN = re.compile(r'    bw_f_run\("([^"\n]+)"\);\n')
+
+
+def _flat(cells):
+    """{(square, cell): floors} -> {(cell x, cell y): floors}, the numbers bw_f_get is asked with"""
+    out = {}
+    for (key, c), v in cells.items():
+        a, b = map(int, key.split(' '))
+        assert 0 <= c < 16 and a >= 0 and b >= 0, (key, c)
+        out[a * 4 + c // 4, b * 4 + c % 4] = v
+    return out
+
+
+def runs(flat, most=230):
+    """{(x, y): floors} -> the strings of bw_f_run"""
+    rows, segs = {}, []
+    for (x, y), v in flat.items():
+        rows.setdefault(y, []).append((x, v))
+    for y in sorted(rows):
+        cur = []
+        for x, v in sorted(rows[y]):
+            if cur and cur[-1][1] == x and cur[-1][2] == v:
+                cur[-1][1] = x + 1
+            else:
+                cur.append([x, x + 1, v])
+        start = end = None
+        text = ''
+        for a, b, v in cur:
+            one = '%d%s,%s' % (b - a, '-%d' % (a - end) if text and a > end else '', v)
+            if text and len(text) + len(one) > most - 25:
+                segs.append('%d:%d:%d:%s' % (y, start, end, text))
+                text, one = '', '%d,%s' % (b - a, v)
+            if not text:
+                start = a
+            text += ('|' if text else '') + one
+            end = b
+        segs.append('%d:%d:%d:%s' % (y, start, end, text))
+    got = ['']
+    for q in segs:
+        if got[-1] and len(got[-1]) + len(q) + 1 > most:
+            got.append('')
+        got[-1] += ('/' if got[-1] else '') + q
+    return got
+
+
+def unrun(strings):
+    """the strings of bw_f_run -> {(x, y): floors}, read as FLOOR_GET reads them"""
+    out = {}
+    for s in strings:
+        for seg in s.split('/'):
+            y, a, b, text = seg.split(':')
+            x = int(a)
+            for one in text.split('|'):
+                n, _c, v = one.partition(',')
+                n, _m, gap = n.partition('-')
+                x += int(gap or 0)
+                for x in range(x, x + int(n)):
+                    if (x, int(y)) in out:
+                        raise ValueError('cell twice: %s' % seg[:60])
+                    out[x, int(y)] = v
+                x += 1
+            if x != int(b):
+                raise ValueError('row does not end where it says: %s' % seg[:60])
+    return out
+
+
+def floor_runs(t):
+    """every floor grid of the script in the short row form. Every cell is compared; a map where anything looks unusual stays as it is"""
+    if t.count(FLOOR_HEAD) != 1:
+        return t
+    old = t
+    for i in sorted(maps_in(t).values()):
+        fs = functions(t)
+        grid = sorted((n for n in fs if re.match(r'bw_m%d_grd\d+$' % i, n)), key=lambda n: int(re.search(r'\d+$', n).group()))
+        if not grid:
+            continue
+        text = [t[fs[n]['body'] + 2:fs[n]['end'] - 1] for n in grid]
+        rest = [GRID.sub('', q) for q in text]
+        lines = [q for s in text for q in GRID.findall(s)]
+        if not lines or any(r.strip() for r in rest[1:]) or not re.fullmatch(r'(?:    level\.bw_f_o = [^\n]+\n)?', rest[0]):
+            continue
+        if any(t.count('    %s();\n    waitframe();\n' % n) != 1 or len(re.findall(r'\b%s\(' % n, t)) != 2 for n in grid):
+            continue
+        flat = _flat(_cells(lines))
+        put = runs(flat)
+        if unrun(put) != flat or sum(map(len, put)) + 18 * len(put) >= sum(len(a) + len(b) + 22 for a, b in lines):
+            continue
+        put = ['    bw_f_run("%s");\n' % q for q in put]
+        put = [''.join(put[k:k + 60]) for k in range(0, len(put), 60)]
+        if len(put) > len(grid):                                        # no more functions than there were
+            size = -(-sum(s.count('\n') for s in put) // len(grid))
+            put = [q + '\n' for q in ''.join(put).split('\n')[:-1]]
+            put = [''.join(put[k:k + size]) for k in range(0, len(put), size)]
+        cut = []
+        for k, n in enumerate(grid):
+            if k < len(put):
+                cut.append((fs[n]['body'] + 2, fs[n]['end'] - 1, (rest[0] if not k else '') + put[k]))
+            else:
+                call = '    %s();\n    waitframe();\n' % n
+                cut.append((t.index(call), t.index(call) + len(call), ''))
+                cut.append((fs[n]['start'], fs[n]['end'] + (t[fs[n]['end']:fs[n]['end'] + 1] == '\n'), ''))
+        for a, b, s in sorted(cut, reverse=True):
+            t = t[:a] + s + t[b:]
+    if t == old:
+        return t
+    if '\nbw_f_run(s)\n' not in t:
+        t = t.replace(FLOOR_HEAD, FLOOR_HEAD + FLOOR_GET, 1)
+        k = t.index('\nbw_f_row(keys, s)\n') + 1
+        t = t[:k] + FLOOR_RUN + t[k:]
+    return t
+
+
 def map_text(name, i, data, recipe, collision=None, cells=None, arity=6, tools=None):
     """the generated data of one map (written as map 0) as map i, with the recipe's repairs and its collision tiles"""
     if tools and tools not in sys.path:
@@ -176,7 +439,7 @@ def map_text(name, i, data, recipe, collision=None, cells=None, arity=6, tools=N
     if collision:
         k = t.index('\n}', t.index('bw_m%d_set()' % i))
         t = t[:k] + '\n    level.bw_m_tiles = "%s";\n    level.bw_m_tcut = strtok("%s", " ");' % (collision, tcut(cells)) + t[k:]
-    return t
+    return slim(t, i, bool(collision))
 
 
 def _title(name):
@@ -344,6 +607,69 @@ def _checker(tools):
     return ' '.join(sha(p)[:16] if os.path.isfile(p) else 'none' for p in ps)
 
 
+STORE_MAX = 60                                # finished compiles that are kept, about 1.4 MB each
+
+
+def store_dir():
+    """finished compiles for every work folder of this PC. BW_COMPILE_STORE = another folder, "off" = none"""
+    d = os.environ.get('BW_COMPILE_STORE') or os.path.join(os.environ.get('LOCALAPPDATA') or os.path.expanduser('~'), 'Blackwing', 'compile_store')
+    return None if d.lower() == 'off' else d
+
+
+def _store_key(path, checker):
+    """the script, its name, the compiler, the check tools and the lists they read: one of them changed = compiled again"""
+    import hashlib
+    import gsc_bundle as G
+    import gsc_port_core as P
+    lists = [P.db_path(), P.forms_path(), P.seen_path(), os.path.join(os.path.dirname(G.ACTS), 'package_index', 'hashes-scr-bo7.cdb')]
+    parts = [sha(path), os.path.basename(path), checker] + [sha(p) if os.path.isfile(p) else 'none' for p in lists]
+    return hashlib.sha256('|'.join(parts).encode()).hexdigest()[:40]
+
+
+def _from_store(key, path, work, out, checker):
+    d = store_dir()
+    if not d:
+        return None
+    try:
+        with open(os.path.join(d, key + '.json'), encoding='utf-8') as f:
+            r = json.load(f)
+        src = os.path.join(d, key + '.gscc')
+        if not r.get('ok') or r.get('checker') != checker or r.get('source_sha256') != sha(path) or sha(src) != r.get('gscc_sha256'):
+            return None
+        to = os.path.join(work, r['store_name'])
+        shutil.copyfile(src, to)
+        if sha(to) != r['gscc_sha256']:
+            return None
+        r = dict(r, gscc=to, detail=r['detail'] + ' (from the store: compiled and checked before, nothing changed since)')
+        with open(out, 'w', encoding='utf-8') as f:
+            json.dump(r, f, indent=1)
+        return r
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _to_store(key, d):
+    """only a good result; a store that can not be written changes nothing for the caller"""
+    s = store_dir()
+    if not s or not d.get('ok') or not d.get('gscc'):
+        return
+    try:
+        os.makedirs(s, exist_ok=True)
+        base, tail = os.path.join(s, key), '.%d.tmp' % os.getpid()
+        shutil.copyfile(d['gscc'], base + '.gscc' + tail)
+        os.replace(base + '.gscc' + tail, base + '.gscc')
+        with open(base + '.json' + tail, 'w', encoding='utf-8') as f:
+            json.dump(dict(d, store_name=os.path.basename(d['gscc'])), f, indent=1)
+        os.replace(base + '.json' + tail, base + '.json')
+        old = sorted((os.path.join(s, n) for n in os.listdir(s) if re.fullmatch(r'[0-9a-f]{40}[.]json', n)), key=os.path.getmtime)
+        for p in old[:-STORE_MAX]:
+            for q in (p, p[:-5] + '.gscc'):
+                if os.path.isfile(q):
+                    os.remove(q)
+    except OSError:
+        pass
+
+
 def compile_script(path, work, tools, timeout=3600):
     """compile the way Kronos does it, one acts.exe at a time. -> dict(ok, detail, gscc, link)"""
     job = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gsc_job.py')
@@ -360,6 +686,10 @@ def compile_script(path, work, tools, timeout=3600):
         pass
     if os.path.isfile(out):
         os.replace(out, out + '.old')
+    key = _store_key(path, checker)
+    d = _from_store(key, path, work, out, checker)
+    if d:
+        return d
     r = subprocess.run([sys.executable, '-B', lock, 'run', '--task', 'one-click map: script check', '--', sys.executable, '-B', job, path, work, out, tools],
                        capture_output=True, text=True, errors='replace', timeout=timeout, creationflags=NOWIN)
     if not os.path.isfile(out):
@@ -371,6 +701,8 @@ def compile_script(path, work, tools, timeout=3600):
     d['checker'] = checker
     with open(out, 'w', encoding='utf-8') as f:
         json.dump(d, f, indent=1)
+    if key == _store_key(path, _checker(tools)):          # nothing changed while it was compiled
+        _to_store(key, d)
     return d
 
 

@@ -1,19 +1,19 @@
-"""The button: one call that takes a BO3 map all the way, picks up where it stopped, and says in plain words what is missing.
+"""The button: one call that takes a map (BO3, or converted from another game) all the way, picks up where it stopped, and says in plain words what is missing.
 
 Two ways, chosen by itself:
   known   the map is in the installed script already (The Giant, Harvest Feast, Nacht, Kino): its hand-made script part is never made
           again; the tool finds its zone packs, checks them, puts in what is missing and switches them on
-  new     every other exported BO3 map: convert, make the zones, add the map to the installed script and menu, check, install"""
+  new     every other map, exported from BO3 or brought over by others.py: convert, make the zones, add the map to the installed script and menu, check, install"""
 import glob
 import os
 import re
 
 from . import convert as C
 from . import env as V
-from . import blockers, gate, gsc, install as I, menu, ownhost, ownlevel, walkway, zones as Z
+from . import blockers, gate, gsc, install as I, menu, others, ownhost, ownlevel, walkway, zones as Z
 from .env import Stop
 
-STAGES = (('pc', 'Check the PC'), ('source', 'BO3 files'), ('convert', 'Rooms, collision, walk points'), ('tour', 'Walk test'),
+STAGES = (('pc', 'Check the PC'), ('source', 'Map files'), ('convert', 'Rooms, collision, walk points'), ('tour', 'Walk test'),
           ('zones', 'Zone files'), ('script', 'Script and menu'), ('level', 'A level of its own'),
           ('walk', 'Zombies walk by themselves'), ('place', 'Its place in BO7'), ('compile', 'Compile'), ('checks', 'All checks'), ('package', 'Kronos package'),
           ('install', 'Into Kronos'))
@@ -74,6 +74,8 @@ def catalog(E):
     """every map the tool can say something about, without changing anything"""
     ex, have = C.exports(E), installed(E)
     ours = set(gsc.placed_by_us(V.read(E.script))) if have else set()
+    others.names(E)
+    came = others.marks(E)                    # maps of other games that are in the build already
     out = []
     for n in sorted(set(ex) | set(have), key=lambda q: C.TITLES.get(q, q).lower()):
         w = C.work_of(E, n)
@@ -87,12 +89,15 @@ def catalog(E):
             state = 'zone files made' if zs and all(os.path.isfile(z) for z in zs) else 'converted, zone files missing'
             if C.room_faults(n, w):
                 state = 'made with the old room fault, is made again'
+        elif n in came:
+            state = 'from %s, not started' % came[n].get('game_name')
         elif n in ex:
             state = 'out of BO3, not converted'
         else:
             state = 'not out of BO3'
         out.append({'map': n, 'title': C.TITLES.get(n, n), 'way': 'known' if n in have and n not in ours else 'new', 'state': state,
-                    'packs': Z.installed_for(E.mods, n)})
+                    'packs': Z.installed_for(E.mods, n), **({'other': came[n].get('game_name')} if n in came else {})})
+    out += [r for r in others.rows(E) if r['map'] not in have]
     for n in sorted(C.multiplayer(E)):
         out.append({'map': n, 'title': n[3:].replace('_', ' ').title() + ' (multiplayer)', 'way': 'new', 'state': 'multiplayer map, becomes a Zombies map', 'packs': []})
     return out
@@ -125,6 +130,14 @@ def _new_part(E, name, M, old):
     return gate.firm_starts(E, part, os.path.join(M['collision'], 'mod.ff'))[0]
 
 
+def _fits(E, text):
+    """a guess before the compiler ran: is there room for this script? (compiled it is about 0.95 of its text)"""
+    try:
+        return gate.passed(gate.memory(E, {}, {('blackwing_own_maps', os.path.basename(E.script)): int(len(text.encode('utf-8')) * .96)})[0])
+    except Exception:  # noqa: BLE001 - the real count comes after the compiler
+        return True
+
+
 def packs_in_kronos(E, name):
     if name not in installed(E):
         raise Stop('%s is not in Kronos yet. Run it first.' % C.TITLES.get(name, name))
@@ -154,6 +167,7 @@ def run(E, name, log=print, confirm=None, step=None, runner=None, rebuild=False,
             R.log('== Multiplayer map to Zombies map')
             R.name = name = C.from_multiplayer(E, name, R.log, rebuild, mode)
             R.work = C.work_of(E, name)
+        others.names(E)
         _run(R, confirm, rebuild)
     except Stop as e:
         R.report('stopped', str(e))
@@ -174,7 +188,7 @@ def _run(R, confirm, rebuild):
         have = gsc.maps_in(S['live'])
         S['ours'] = name in gsc.placed_by_us(S['live'])
         F['way'] = 'known' if name in have and not S['ours'] else 'new'
-        F['title'] = C.TITLES.get(name, name)
+        F['title'] = C.TITLES.get(name) or others.title(E, name) or name
         b = E.game_open()
         if b:
             raise Stop('Not now: %s is running. Close it first; nothing was changed.' % ' and '.join(b))
@@ -189,6 +203,10 @@ def _run(R, confirm, rebuild):
     def source():
         if known:
             return 'not needed'
+        if others.is_one(E, name):            # looked at each time: it may have been converted again since the last run
+            glb, R.work = others.begin(E, name, R.work, log)
+            F['title'], F['from_game'] = C.TITLES.get(name, name), others.marks(E)[name].get('game_name')
+            return '%s, from %s' % (os.path.basename(glb), F['from_game'])
         return os.path.basename(C.source(E, name)) if C.offline_missing(E, name, R.work) or rebuild else 'converted already'
     R.stage('source', source)
 
@@ -275,6 +293,17 @@ def _run(R, confirm, rebuild):
             old = walkway.script(E, gsc.wide_doors(ownhost.script_out(gsc.remove(live, name), name) if S['ours'] else live), log)
             S['part'] = _new_part(E, name, M, old)
             new = gsc.insert(old, name, S['part'])
+            if not _fits(E, new):                 # the maps that are in already bring lists the game does not read any more
+                less = gsc.slim_all(old)
+                if len(less) < len(old):
+                    log('   to make room, %d KB nobody reads any more go out of the script of the other maps; they play as before' % ((len(old) - len(less)) // 1024))
+                    F['slim'], old = len(old) - len(less), less
+                    new = gsc.insert(old, name, S['part'])
+                if not _fits(E, new):             # still too big: the floors of all maps go into the short row form, every cell compared
+                    less = gsc.floor_runs(new)
+                    if len(less) < len(new):
+                        log('   to make room, the floors of all maps are written shorter (%d KB less); every floor spot is the same' % ((len(new) - len(less)) // 1024))
+                        F['floor_runs'], new = len(new) - len(less), less
             S['base'] = old
             for p in sorted(glob.glob(os.path.join(M['images'], 'bw_own_%s_*.png' % name))):
                 S['images']['blackwing_own_maps/images/' + os.path.basename(p)] = p
@@ -337,6 +366,8 @@ def _run(R, confirm, rebuild):
         F['own_place'] = {k: p[k] for k in ('level', 'mod', 'off', 'switches', 'no_pictures')}
         if p['no_pictures']:
             R.add([{'group': 'menu', 'ok': False, 'must': False, 'text': 'pictures of the level that are missing: ' + ', '.join(p['no_pictures'])}])
+        if p['no_guns']:
+            R.add([{'group': 'menu', 'ok': False, 'must': False, 'text': 'guns that are not in this map, because their pack is on as many maps as the mod loader takes: ' + ', '.join(p['no_guns'])}])
         return '%s, box and guns know it%s' % (p['level'], '; %s goes off for it' % ' and '.join(p['off']) if p['off'] else '')
     R.stage('place', place)
 

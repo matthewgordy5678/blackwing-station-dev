@@ -45,6 +45,9 @@ def pbr_pictures(name, m, work):
                 a = np.asarray(im.convert("RGBA"), np.float32) * np.append(np.clip(k[:3], 0, 1) ** (1 / 2.2), np.clip(k[3], 0, 1))
             Image.fromarray(np.rint(a).astype(np.uint8)).save(base + "_col.png")
             out["colormap"] = (name, base + "_col.png", "ok")
+    if m.get("specgloss") and "colormap" in out:
+        f = with_metal(out["colormap"][1], m["specgloss"], base + "_met.png")
+        out["colormap"] = (name, f, "ok")
     if m.get("normal"):
         out["normalmap"] = (name, m["normal"], "ok")
     g = None
@@ -75,6 +78,21 @@ def pbr_pictures(name, m, work):
     return out
 
 
+def with_metal(colour, spec, to):
+    """a game with a shine picture paints bare metal nearly black and keeps its colour in the shine picture. BO7 gets one colour picture: what
+    shines more than cloth, wood or plastic can (4 %) is added, in light and not in picture numbers, so everything else stays. -> file"""
+    with Image.open(colour) as im:
+        a = np.asarray(im.convert("RGBA"), np.float32)
+    with Image.open(spec) as im:
+        s = np.asarray(im.convert("RGB").resize((a.shape[1], a.shape[0]), Image.Resampling.BILINEAR), np.float32)
+    add = np.clip((s / 255) ** 2.2 - .04, 0, 1)
+    if (add > .004).mean() < .001:
+        return colour
+    rgb = np.clip((a[..., :3] / 255) ** 2.2 + add, 0, 1) ** (1 / 2.2) * 255
+    Image.fromarray(np.rint(np.dstack([rgb, a[..., 3]])).astype(np.uint8), "RGBA").save(to)
+    return to
+
+
 def holes(path):
     """how see-through a picture is: solid, holes (a leaf, a grate), soft (glass) or missing"""
     if not path or not os.path.isfile(path):
@@ -95,8 +113,28 @@ def _placeholder(path, colour):
     Image.fromarray(a.astype(np.uint8)).save(path)
 
 
+SRGB_DXGI = {72: 71, 75: 74, 78: 77}                              # BC1, BC2, BC3 marked "sRGB": the same bytes under the plain name
+
+
+def _readable(path, to):
+    """BO3 marks some DDS as sRGB BC1/2/3, which Pillow does not open. -> path, or a copy with the plain mark; the picture itself is the same"""
+    if not path.lower().endswith(".dds"):
+        return path
+    with open(path, "rb") as f:
+        head = f.read(148)
+        new = SRGB_DXGI.get(int.from_bytes(head[128:132], "little")) if head[84:88] == b"DX10" else None
+        if not new:
+            return path
+        to = os.path.splitext(to)[0] + ".dds"
+        with open(to, "wb") as o:
+            o.write(head[:128] + new.to_bytes(4, "little") + head[132:])
+            shutil.copyfileobj(f, o)
+    return to
+
+
 def _fit(path, to, cap=CAP):
     """sides that are powers of two and not over the budget; the source file stays"""
+    path = _readable(path, to)
     with Image.open(path) as im:
         w, h = im.size
         n = tuple(min(cap, C._pow2_floor(int(s * 1.5) if s & (s - 1) else s, cap)) for s in (w, h))
@@ -122,7 +160,7 @@ def textures(owner, used, pictures, colours, out, flags, colour=None, log=print,
                     if v[1] not in fits:                         # many materials share a picture
                         fits[v[1]] = _fit(v[1], os.path.join(work, own + "_" + k + ".png"), cap)
                     f, why = fits[v[1]]
-                except (OSError, ValueError, SyntaxError) as e:
+                except (OSError, ValueError, SyntaxError, NotImplementedError) as e:
                     p[k], f, why = (v[0], None, "missing"), None, None
                     flags.append(flag("picture_unreadable", "%s/%s" % (m, k), str(e)[:120], "review"))
                     state = "missing" if k == "colormap" else state
@@ -185,7 +223,7 @@ def rel(path, out):
 
 # --------------------------------------------------------------------------------------------- clips
 WORDS = {
-    "weapon": {"idle": ("idle",), "fire": ("fire", "fire_recoil", "shoot", "shot", "recoil", "fire_ads"), "reload": ("reload", "reload_tac", "reload_tactical"),
+    "weapon": {"idle": ("idle", "idle_loop"), "fire": ("fire", "fire_recoil", "shoot", "shot", "recoil", "fire_ads"), "reload": ("reload", "reload_tac", "reload_tactical"),
                "reload_empty": ("reload_empty", "reload_full", "empty_reload"), "sprint": ("sprint_loop", "sprint", "run"), "raise": ("raise", "pullout", "draw", "equip", "first_raise", "take_out"),
                "drop": ("drop", "putaway", "holster", "unequip", "put_away"), "ads_in": ("ads_up", "ads_in", "aim_in", "ads_base_up"), "ads_out": ("ads_down", "ads_out", "aim_out", "ads_base_down")},
     "operator": {"idle": ("idle", "stand_idle", "idle_loop"), "walk": ("walk", "walk_f", "walk_forward", "walking"), "sprint": ("sprint", "sprint_f", "run", "running", "run_f"),
@@ -201,14 +239,56 @@ def choose(kind, names, stems=()):
     """{slot: clip name}: the slot's word behind the gun's own name, else the shortest name that ends with it"""
     at, out = {plain(n): n for n in sorted(names, reverse=True)}, {}
     for slot, words in WORDS[kind].items():
+        own = next((s + "_" + w for w in words for s in stems if s + "_" + w in at), None)
+        if own:                                                  # its own name with any of the words, before a look-alike: _pullout and not _first_raise
+            out[slot] = at[own]
+            continue
         for w in words:
-            hit = [s + "_" + w for s in stems if s + "_" + w in at] or [n for n in sorted(at, key=len) if n == w or n.endswith("_" + w)]
+            hit = [n for n in sorted(at, key=len) if n == w or n.endswith("_" + w)]
             if kind == "weapon" and slot == "sprint":
                 hit = [n for n in hit if not re.search(r"sprint_(in|out)$", n)]
             if hit:
                 out[slot] = at[hit[0]]
                 break
     return out
+
+
+def gun_stem(names):
+    """the gun's own name in the clips of its export: what stands before the words of the most slots. The shortest wins, because
+    viewmodel_galil_flame_reload is the reload with a flamethrower under the barrel. -> 'viewmodel_galil', or None"""
+    at, rows = {plain(n) for n in names}, {}
+    for n in at:
+        for slot, words in WORDS["weapon"].items():
+            for w in words:
+                if n.endswith("_" + w):
+                    rows.setdefault(n[:-len(w) - 1], set()).add(slot)
+    rows = {s: k for s, k in rows.items() if len(k) >= 3 and k & {"fire", "reload"}}
+    return min(rows, key=lambda s: (-len(rows[s]), len(s), s)) if rows else None
+
+
+def from_rest(clips, rest):
+    """12-26: Call of Duty keeps the way of a gun's own loose parts (magazine, bolt) from their rest place, but the exported CAST calls the keys
+    absolute; taken at its word the magazine jumps to the middle of the gun. Told by the ends of the clips: a part that starts or ends at 0
+    though it rests elsewhere, and none that starts or ends at its rest place. Corrects the clips -> the bones it was said of"""
+    near, there, own = set(), set(), set()
+    for c in clips:
+        for b, t in c["tracks"].items():
+            if b not in rest or not t.get("loc") or (c["modes"].get(b) or {}).get("loc", "absolute") != "absolute" or c["modifiers"].get(b):
+                continue
+            own.add(b)
+            p = np.asarray(rest[b][0], float)
+            if np.linalg.norm(p) < 2:
+                continue
+            for _f, v in (t["loc"][0], t["loc"][-1]):
+                v = np.array([0.0 if x is None else x for x in v])
+                (near if np.linalg.norm(v) < .5 else there if np.linalg.norm(v - p) < .5 else set()).add(b)
+    if not near or there:
+        return set()
+    for c in clips:
+        for b in own & set(c["tracks"]):
+            if c["tracks"][b].get("loc"):
+                c["modes"][b] = dict(c["modes"].get(b) or {}, loc="relative")
+    return own
 
 
 def absolute(clip, rest, flags, name):
@@ -359,17 +439,39 @@ def audio(sounds, stats, archetype, flags, name, clips=None, home=None):
 
 # --------------------------------------------------------------------------------------------- numbers
 STAT = {"clip": ("clip", "mag", "magazine", "clipSize"), "reserve": ("reserve", "ammo", "max_ammo"), "rpm": ("rpm", "fire_rate"), "reload_s": ("reload_s", "reload", "reload_time"), "damage": ("damage",), "pellets": ("pellets",)}
-BY_NAME = (("shotgun", r"shotgun|_sh_|spas|remington|pump|m1014"), ("sniper", r"sniper|_sn_|bolt_?action|dragunov|barrett|awp"), ("lmg", r"lmg|_lm_|m60|m249|mg4|rpk|minigun"),
-           ("smg", r"smg|_sm_|mp5|mp7|uzi|vector|p90|bizon"), ("pistol", r"pistol|_pi_|handgun|revolver|glock|m9|magnum|p226|1911"), ("ar", r"rifle|assault|_ar_|ak\d*|m4|m16|scar|famas"))
+BY_NAME = (("melee", r"lightsaber|light_saber|_saber_|_sword_|katana|_knife_|bowie|_axe_|machete|energy_blade"),
+           ("shotgun", r"shotgun|_sh_|spas|remington_?(870|1100)|870|pump|m1014|trench_?gun|olympia|rottweil|ithaca|_hs_?10|saiga|srm|_ksg|_mts_?255|bulldog|tac_?12|_fp_?6|double_?barrel|sawed|flechette|_shot_"),
+           ("sniper", r"sniper|_sn_|bolt_?action|dragunov|barrett|_awp|l96|l115|psg_?1|wa_?2000|dsr_?50|ballista|_svu|xpr|_usr_|lynx|_vks|kar_?98|springfield|mosin|arisaka|ptrs|disruptor|intervention|cheytac|m40|_m21_"),
+           ("lmg", r"lmg|_lm_|_m60|m249|_mg_?\d|rpk|minigun|_hk_?21|stoner|hamr|_lsat|_mk_?48|_qbb|ameli|_m27|chain_?saw|browning(?!_?hp)|_bar_|_dp_?28|type_?99|repeater|death_?machine|_saw_|_rpd"),
+           ("smg", r"smg|_sm_|_mp_?[579]_?|_mp_?40|_mp5k|uzi|vector|_p90|bizon|ak_?74_?u|kiparis|_mac_?1[01]|_mpl_|pm_?63|skorpion|spectre|ppsh|thompson|type_?100|_pdw|chicom|msmc|insas|qcw|vepr|_cbj|_k7_|mtar_?x|_ump"),
+           ("pistol", r"pistol|_pi_|handgun|revolver|glock|_m9(a1)?_|magnum|p226|1911|five_?seven|_kard|judge|fnp_?45|beretta|b23r|_asp_|cz_?75|makarov|python|colt|nambu|walther|_p38_|tokarev|deagle|desert_?eagle|_usp|_mp_?443|grach|bryar|_p99|executioner|browninghp"),
+           ("launcher", r"launcher|rocket|bazooka|panzer|_rpg|_law_|_smaw|_m32_|war_?machine|china_?lake|mortar|_fhj|stinger|javelin|crossbow"),
+           ("ar", r"rifle|assault|_ar_|_ak\d*|_m4(a1)?_|_m16|scar|famas|galil|commando|_aug_|fn_?fal|_fal_|_g11|enfield|_m14_|_an_?94|_mtar|saritch|type_?95|sig_?5\d\d|_sa_?58|hk_?416|_xm8|_tar_?21|peacekeeper|honey_?badger|_sc_?2010|_sa_?805|"
+                  r"_fad_|_msbs|_arx|_r5|remington_?r5|_acr|_stg|garand|carbine|gewehr|_svt|_mk_?14|_imbel|_mr_?28|blaster|swat|_tavor"))
 
 
-def archetype_of(name, stats, given, flags):
+def kind_of_gun(*names):
+    """the kind of gun a name tells, first name first; None = none of them says it"""
+    return next((a for n in names if n for a, rx in BY_NAME if re.search(rx, "_" + plain(str(n)) + "_")), None)
+
+
+def title(called):
+    """a name people can read, from the name in the source game: t6_wpn_pistol_fiveseven -> Pistol Fiveseven"""
+    called = re.split(r"[\\/]", str(called))[-1]                  # some games name a thing by its path
+    s = re.sub(r"^(t\d|iw\d|s\d|h\d)_", "", plain(called))
+    w = [q for q in s.split("_") if q and q not in ("wpn", "weapon", "viewmodel", "worldmodel", "vm", "wm", "mp") and not re.fullmatch(r"lod\d+", q)]
+    half = len(w) // 2
+    w = w[:half] if half and len(w) % 2 == 0 and w[:half] == w[half:] else w          # assault_rifle/assault_rifle of Halo
+    return " ".join(q.capitalize() for q in w) or called
+
+
+def archetype_of(name, stats, given, flags, called=None):
     k = str(given or "").lower() or None
     if k is None and stats.get("_has_class"):
         k = stats["class"]
     if k is None:
-        k = next((a for a, rx in BY_NAME if re.search(rx, "_" + plain(name) + "_")), None)
-        flags.append(flag("archetype_guessed", name, "%s from its name" % k if k else "nothing says what kind of gun it is: taken as an assault rifle", "info" if k else "review"))
+        k = kind_of_gun(re.split(r"[\\/]", str(called or ""))[-1], called, name)      # called: its name in the game it comes from, there may be folders in it
+        flags.append(flag("archetype_guessed", name, "%s from its name%s" % (k, " " + str(called) if called else "") if k else "nothing says what kind of gun it is: taken as an assault rifle", "info" if k else "review"))
     k = XPC.CLASS_FROM.get(k, k) or "ar"
     if k not in ARCHETYPES:
         flags.append(flag("archetype_unknown", name, "%s has no own stand-ins, an assault rifle's are used" % k, "review"))
