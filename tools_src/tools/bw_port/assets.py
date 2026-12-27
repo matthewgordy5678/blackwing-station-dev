@@ -41,12 +41,12 @@ def pbr_pictures(name, m, work):
         out["colormap"] = (name, m["albedo"], "ok")
         k = np.array((list(m["colour"]) + [1])[:4], float)
         if np.abs(k - 1).max() > .02:                            # the file tints its picture
-            with Image.open(m["albedo"]) as im:
+            with Image.open(_readable(m["albedo"], base + "_alb")) as im:
                 a = np.asarray(im.convert("RGBA"), np.float32) * np.append(np.clip(k[:3], 0, 1) ** (1 / 2.2), np.clip(k[3], 0, 1))
             Image.fromarray(np.rint(a).astype(np.uint8)).save(base + "_col.png")
             out["colormap"] = (name, base + "_col.png", "ok")
     if m.get("specgloss") and "colormap" in out:
-        f = with_metal(out["colormap"][1], m["specgloss"], base + "_met.png")
+        f = with_metal(_readable(out["colormap"][1], base + "_alb"), _readable(m["specgloss"], base + "_spg"), base + "_met.png")
         out["colormap"] = (name, f, "ok")
     if m.get("normal"):
         out["normalmap"] = (name, m["normal"], "ok")
@@ -286,8 +286,9 @@ def from_rest(clips, rest):
         return set()
     for c in clips:
         for b in own & set(c["tracks"]):
-            if c["tracks"][b].get("loc"):
-                c["modes"][b] = dict(c["modes"].get(b) or {}, loc="relative")
+            if not c["tracks"][b].get("loc") or (c["modes"].get(b) or {}).get("loc", "absolute") != "absolute" or c["modifiers"].get(b):
+                continue          # the same say as above, per clip: a word or a modifier of its own in this clip is left as it stands
+            c["modes"][b] = dict(c["modes"].get(b) or {}, loc="relative")
     return own
 
 

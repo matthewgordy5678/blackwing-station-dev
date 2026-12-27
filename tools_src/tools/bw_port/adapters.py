@@ -166,9 +166,11 @@ def cod(kind, path, work, preset=None, game="auto", anims=None, sounds=None, sta
                     files.setdefault(n, os.path.join(d, f))
         if export and files:                                     # every clip here is this gun's, also those for things that can be put on it
             s = A.gun_stem(files)
-            words = {w for v in A.WORDS["weapon"].values() for w in v}
-            asked = {A.plain(v) for v in (preset.get("clips") or {}).values()}
-            stems, files = [s], {n: f for n, f in files.items() if n in asked or s and n.startswith(s + "_") and n[len(s) + 1:] in words}
+            if s is not None:
+                words = {w for v in A.WORDS["weapon"].values() for w in v}
+                asked = {A.plain(v) for v in (preset.get("clips") or {}).values()}
+                stems, files = [s], {n: f for n, f in files.items() if n in asked or s and n.startswith(s + "_") and n[len(s) + 1:] in words}
+            # no stem can be read out of the clips: the model's own stems stay, and every clip here stays a candidate
         if files:
             raw["clips"] = _cod_clips(kind, files, stems, preset, raw)
             break
