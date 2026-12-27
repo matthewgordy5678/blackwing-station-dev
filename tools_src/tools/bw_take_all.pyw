@@ -72,6 +72,48 @@ def scratch():
     except Exception: return [Path(tempfile.gettempdir())]  # noqa: BLE001 - no GrayWolf on this PC
 
 
+def stage_extinction(base, rows):
+    """Attach existing Blackwing mode rules to verified Ghosts exports, offline only."""
+    import mode_extinction as mode
+    import bw_game_mounts as mounts
+    import blackwing_validate as validate
+    base = Path(base).resolve()
+    config = validate.load_config(BASE)
+    target = base / "_modes" / "extinction.json"
+    mounts.check_output(base, target, config)
+    template = json.loads((BASE / "data/modes/modes.json").read_text(encoding="utf-8"))
+    card = next((m for m in template["modes"] if m["id"] == "extinction"), None)
+    if not card:
+        raise ValueError("Missing Extinction mode definition")
+    maps, assets = {}, {}
+    for path in sorted((BASE / "data/extinction/points").glob("mp_alien_*.json")):
+        profile = mode.resolve_map(path.stem, map_profile="ghosts_native")
+        if profile.get("ok") and profile.get("checked_floor") and not profile.get("sample"):
+            maps[path.stem] = profile
+    if not maps:
+        raise ValueError("No checked Ghosts map points")
+    for source, row in rows.items():
+        name = str(row.get("item", ""))
+        if row.get("kind") != "models" or not name.startswith("alien_") or row.get("state") != "Converted":
+            continue
+        report = (base / source).resolve()
+        model = (base / (row.get("output") or "")).resolve()
+        if not all(p.is_relative_to(base) and p.is_file() for p in (report, model)):
+            continue
+        if model.suffix.lower() != ".cast" or not model.stat().st_size:
+            continue
+        doc = json.loads(report.read_text(encoding="utf-8-sig"))
+        if doc.get("game") == "ghosts" and doc.get("thing") == name and doc.get("what") == "models":
+            with model.open("rb") as handle:
+                digest = hashlib.file_digest(handle, "sha256").hexdigest()
+            assets[name] = dict(output=model.relative_to(base).as_posix(), counts=doc.get("counts", {}),
+                                sha256=digest)
+    mounts._write_json(target, dict(offline_only=True, runtime_verified=False, mode=card,
+        maps=maps, enemy_roles=mode.CRYPTID_TIERS, alien_model_candidates=assets,
+        notes="Map points and model files only. Enemy bindings, animations and AI unverified."))
+    return f" Extinction: {len(maps)} map profiles, {len(assets)} alien model candidates. Offline only."
+
+
 class Taker:
     def __init__(self, row, out=OUT, limit=0, tell=print):
         self.row, self.out, self.limit, self.tell, self.stopping = row, Path(out) / row["id"], limit, tell, False
@@ -232,7 +274,16 @@ class Taker:
 
     def finish(self):
         self.stats = "{Converted} converted, {Review} with notes, {Failed} failed, {reused} reused.".format(**self.counts)
-        self.save(True); return None if self.stopping or self.full else self.issues
+        self.save(True)
+        if self.stopping or self.full:
+            return None
+        if self.row["id"] == "ghosts":
+            try:
+                self.stats += stage_extinction(self.out, self.rows)
+            except (ImportError, OSError, ValueError, KeyError, TypeError) as exc:
+                self.stats += f" Extinction incomplete: {exc}"
+                self.issues += 1
+        return self.issues
 
     # ---- taking
     def came_already(self, names):
