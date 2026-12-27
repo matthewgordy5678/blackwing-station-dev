@@ -57,6 +57,8 @@ def place_weapon(part, clips, flags, name, known, forward=None):
         if i is not None:
             d = part["bones"][i][2] - mid
             ax = 0 if abs(d[0]) >= abs(d[1]) else 1
+            if ext[1 - ax] > 1.3 * ext[ax] and abs(d[1 - ax]) > .02 * ext[1 - ax]:
+                ax = 1 - ax                                      # a spare blade beside it moves the middle: the barrel lies along the long side
             forward, how = np.sign(d[ax]) * np.eye(3)[ax], "muzzle bone"
         else:
             ax = 0 if ext[0] >= ext[1] else 1
@@ -66,7 +68,7 @@ def place_weapon(part, clips, flags, name, known, forward=None):
             flags.append(flag("forward_guessed", name, "no muzzle bone: the thinner end was taken as the front", "review"))
     turn = -np.degrees(np.arctan2(forward[1], forward[0]))
     n, s = float(np.ptp(v, axis=0)[:2].max()) / CM, 1.0
-    if not 5 <= n <= 75:
+    if not 4 <= n <= 75:                                         # 4.5 inches: the ballistic knife that lies on the ground
         s = next((k for k in (.01, 100, .1, 10, CM, 1 / CM, 1 / 39.3701, 39.3701) if 5 <= n * k <= 75), None)
         if s is None:
             raise PortError("%s: %.3g inches long, no usual unit makes a gun of that. Put \"units\" into the preset" % (name, n))
@@ -155,6 +157,11 @@ def _measured(v, W, socket):
     return W @ M
 
 
+def _hand(v, W):
+    """how far along the barrel the right hand would be"""
+    return ((_measured(v, W, "tag_ik_loc_ri")[:3, 3] - W[:3, 3]) @ W[:3, :3])[0]
+
+
 def weapon(part, which, flags, clips=(), known=True, given=None):
     """lookup table + fallbacks + sockets that are missing. Bones and weights of the source stay, new sockets carry no weight.
     known = the clips count the gun from the hand, as Call of Duty does. given = {socket: [x, y, z] in inches} of the preset; names of its own are
@@ -210,6 +217,12 @@ def weapon(part, which, flags, clips=(), known=True, given=None):
     else:
         rows.append(["tag_weapon", bones[root], how, False])
     W = bones[root][5]
+    nose, body = found["tag_flash"][0], v
+    if nose is not None:                                         # what sits in front of the muzzle (silencer, blade) is no part a hand is measured on
+        end = ((bones[nose][2] - W[:3, 3]) @ W[:3, :3])[0]
+        if _hand(v, W) >= end:
+            back = v[((v - W[:3, 3]) @ W[:3, :3])[:, 0] < end]
+            body = back if len(back) > 20 and _hand(back, W) < end else v
     for s in [*SOCKETS[1:], *(k for k in given if k not in SOCKETS)]:
         i, how = found.get(s, (None, None))
         if i is not None and bones[i][0] == s:
@@ -218,7 +231,7 @@ def weapon(part, which, flags, clips=(), known=True, given=None):
         if s in given:
             i, M, how = None, _spot(given[s]), "preset"
         elif i is None:
-            M, how = _measured(v, W, s), "measured on the shape"
+            M, how = _measured(body if "_ik_" in s else v, W, s), "measured on the shape"
             flags.append(flag("socket_made", "%s/%s" % (which, s), "not in the source: placed on the shape", "review"))
         else:
             M = bones[i][5]

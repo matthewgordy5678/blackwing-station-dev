@@ -118,7 +118,7 @@ def weapon(path, out, colour=None, **k):
             parts[gone] = M.copy_of(parts[have])
             raw["files"] += [(gone, next(p for r, p in raw["files"] if r == have))]
             flags.append(M.flag("model_shared", gone, "the source has no %s: the %s is used for both" % (gone, have), "review" if gone == "viewmodel" else "info"))
-    kind = A.archetype_of(name, raw["stats"], raw["preset"].get("archetype"), flags)
+    kind = A.archetype_of(name, raw["stats"], raw["preset"].get("archetype"), flags, raw["preset"].get("called"))
     refs, rows = A.textures(name, {m["m"] for p in parts.values() for m in p["meshes"]}, raw["pictures"], raw["colours"], os.path.join(home, "textures"), flags, colour, log)
     table, sockets, models, pics = [], [], {}, rigged.pictures(rows, home)
     for which in ("viewmodel", "worldmodel"):

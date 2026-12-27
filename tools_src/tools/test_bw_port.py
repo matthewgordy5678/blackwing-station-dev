@@ -107,6 +107,23 @@ class Weapon(unittest.TestCase):
         for n, k, hit in (("handle", "tag_ik_loc_le", False), ("left_hand", "tag_ik_loc_le", True), ("grip_r", "tag_ik_loc_ri", True), ("trigger", "tag_ik_loc_ri", False), ("muzzle", "tag_flash", True)):
             self.assertEqual(bool(rx[k].search(n)), hit, n)
 
+    def test_a_long_part_in_front_of_the_muzzle(self):
+        """a silencer or a blade that sits in front of the muzzle bone must not pull the right hand in front of the muzzle"""
+        def gun(blade, size=1.0):
+            box = lambda lo, hi: np.array([[(lo, hi)[i >> k & 1][k] for k in range(3)] for i in range(8)], float) * bones.CM * size
+            f = np.array([(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)])
+            rows = [box((0, -.4, 0), (20, .4, .8)), box((-6, -.4, -.5), (0, .4, .9))] if blade else [box((-9, -.4, -.5), (0, .4, .9)), box((-8, -.4, -5), (-6.4, .4, -.5))]
+            I = np.eye(4)
+            M = I.copy(); M[0, 3] = -.2 * bones.CM * size
+            return {"bones": [bones.bone("j_gun", -1, I, []), bones.bone("tag_flash", -1, M, [])],
+                    "meshes": [{"vp": v, "f": f, "faces": f, "tri": f} for v in rows]}
+        for blade in (False, True):
+            socks = {r["name"]: r["position"] for r in bones.weapon(gun(blade), "x", [], (), False)[1]}
+            self.assertGreater(socks["tag_flash"][0], socks["tag_ik_loc_ri"][0] + 2, blade)
+        flags = []
+        self.assertEqual(bones.place_weapon(gun(False, .5), [], flags, "x", False, np.array([1., 0, 0]))[1], 1.0, "4.5 inches is a small gun, not a wrong unit")
+        self.assertEqual(flags, [])
+
     def test_the_games_folder_is_refused(self):
         with self.assertRaises(PortError):
             port.weapon(SRC["weapon"], os.path.join(ROOT, "cod25", "x"), log=QUIET)
@@ -312,6 +329,51 @@ class Solid(unittest.TestCase):
         a = lambda t: np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1).sum() / 2
         self.assertAlmostEqual(a(q), a(t), 3)
         self.assertLessEqual(np.linalg.norm(q - np.roll(q, 1, 1), axis=2).max(), 6 * solid.VOXEL)
+
+
+class Passing(unittest.TestCase):
+    """the planning net has a point every 96: a prop over the way between two of them must not close it"""
+    WAY = np.array([[0., 0, 0], [96, 0, 0]])
+
+    @staticmethod
+    def prop(*rows):
+        v = np.concatenate([np.array([[(lo, hi)[i >> k & 1][k] for k in range(3)] for i in range(8)], float) for lo, hi in rows])
+        f = [(0, 2, 3), (0, 3, 1), (4, 5, 7), (4, 7, 6), (0, 1, 5), (0, 5, 4), (2, 6, 7), (2, 7, 3), (0, 4, 6), (0, 6, 2), (1, 3, 7), (1, 7, 5)]
+        return IS.Mesh("smodel_1", v, np.array([np.array(q) + 8 * n for n in range(len(rows)) for q in f]), kind="prop")
+
+    def shapes(self, m):
+        return solid.make([m], self.WAY, (), QUIET)[0]
+
+    def test_an_arch_stays_open(self):
+        for a, b in ((36, 60), (47, 50)):                        # also one so thin that no place somebody is asked about lies in it
+            s, x = self.shapes(self.prop(((a, -60, 0), (b, -40, 100)), ((a, 40, 0), (b, 60, 100)), ((a, -60, 100), (b, 60, 120)))), (a + b) / 2
+            self.assertFalse(s.hits(np.array([[x, 0, 24], [x, 0, 64]])).any())
+            self.assertTrue(s.hits(np.array([[x, -42, 40], [x, 42, 40], [x, 0, 102]])).all())
+
+    def test_a_rock_on_the_way_stays_one_body(self):
+        s = self.shapes(self.prop(((30, -60, -10), (66, 60, 40))))
+        self.assertEqual((len(s.hulls), len(s.boxes)), (1, 0))
+        self.assertTrue(s.hits(np.array([[48., 0, 24]])).all())
+
+    def test_a_wall_of_props_stays_shut(self):
+        """whatever the wall is made of, nobody gets through where the real one has no opening"""
+        g = np.array([(x, y, z) for x in (48.,) for y in np.arange(-70, 71, 2.) for z in np.arange(4, 72, 4.)])
+        sheet = IS.Mesh("smodel_2", np.array([(48., -80, 0), (48, 80, 0), (48, 80, 100), (48, -80, 100)]), np.array([(0, 1, 2), (0, 2, 3)]), kind="prop")
+        for name, m in (("one block", self.prop(((40, -80, 0), (56, 80, 100)))), ("crates", self.prop(*[((36, y, 0), (60, y + 32, 80)) for y in range(-80, 80, 32)])),
+                        ("a sheet of iron", sheet), ("a fence with gaps of 6", self.prop(*[((46, y, 0), (50, y + 10, 100)) for y in range(-80, 80, 16)]))):
+            s = self.shapes(m)
+            hit = np.any([s.hits(g + (x, 0, 0)) for x in range(-12, 13, 2)], 0).reshape(71, -1)
+            free = (~hit.any(1)).astype(int)                     # columns one could stand in: never 30 units side by side
+            self.assertLess(max(map(len, "".join(map(str, free)).split("0"))) * 2, 30, name)
+
+    def test_places_between(self):
+        A, B = solid.between(self.WAY)
+        self.assertEqual(sorted(A.tolist() + B.tolist()), self.WAY.tolist())
+        self.assertEqual(len(solid.between(np.array([[0., 0, 0], [0, 0, 96], [300, 0, 0]]))[0]), 0)
+        r = np.random.default_rng(3).uniform(-500, 500, (300, 3)) * (1, 1, .1)
+        d = r[:, None] - r[None]
+        n = (np.triu(np.hypot(d[..., 0], d[..., 1]) <= 100, 1) & (np.abs(d[..., 2]) <= 72)).sum()
+        self.assertEqual(len(solid.between(r)[0]), n)
 
 
 class Files(unittest.TestCase):

@@ -3,6 +3,7 @@ When a net does not come out well, the zombies walk as before (moved by our scri
 
 The work is in tools/zombie_walk (walknet.py, netpack.py, script_walk.py). walk_<time>/bw_net_<short> is a small pack with only the net, loaded with the level
 of its own. Never played in BO7 (12-24)."""
+import json
 import os
 import re
 import sys
@@ -34,6 +35,19 @@ def script(E, text, log=print):
     return new
 
 
+def _known_bad(E, P, floor_pack, name):
+    """where a net that did not come out well is remembered (12-26: Shi No Numa took 16 minutes each time to say so). Another floor, other walk
+    points or a change of the tools that make the net = another name. '' when that can not be told"""
+    import hashlib
+    try:
+        h = hashlib.sha256(json.dumps([name, V.sha(floor_pack), P], sort_keys=True, default=lambda q: q.tolist() if hasattr(q, 'tolist') else str(q)).encode())
+        for f in ('zombie_walk/walknet.py', 'bw_port/navmesh.py', 'bw_port/solid.py', 'map_port/floor.py'):
+            h.update(V.sha(os.path.join(E.tools, *f.split('/'))).encode())
+        return os.path.join(E.project, 'data', 'walk_net_no', h.hexdigest()[:32] + '.json')
+    except (OSError, TypeError, ValueError):
+        return ''
+
+
 def add(E, name, text, floor_pack, own, work, log=print):
     """-> report; ok False with a reason when this map keeps the old walk"""
     r = {'ok': False, 'map': name, 'reason': None}
@@ -44,9 +58,18 @@ def add(E, name, text, floor_pack, own, work, log=print):
             raise ValueError('it has no level of its own, and on a BO7 map the net of that map is in the way')
         P = K.plan(E, text, name)
         said = []
+        old = _known_bad(E, P, floor_pack, name)
+        if old and V.jread(old):
+            r.update(V.jread(old))
+            log('   the same floor gave no good net before (%s); not tried again' % r['reason'])
+            return r
         L, n = K.nets(floor_pack, P['points'], P['links'], log=lambda *a: said.append(' '.join(map(str, a))))
         r.update(K.judge(K.Walk(L[0]), P), jumps=len(n.leaps))
         if not r['ok']:
+            r['reason'] = r['why']
+            if old:
+                os.makedirs(os.path.dirname(old), exist_ok=True)
+                V.jwrite(old, r)
             raise ValueError(r['why'])
         pack = 'bw_net_' + re.sub('[^a-z0-9]+', '_', Z.short(name).lower())
         move = np.array(MOVED.get(own, (0, 0, 0)), np.float32)

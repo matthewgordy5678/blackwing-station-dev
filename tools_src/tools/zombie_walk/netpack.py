@@ -46,11 +46,19 @@ def with_net(raw, net):
 
 
 def alone(raw, net):
-    """the head of a floor pack with one part -> a pack that holds the net and nothing else"""
+    """the head of a floor pack -> a pack that holds the net and nothing else. 12-26: also of a pack with several squares. Until then every map wider
+    than one square lost its good net here; its head differs from a small map's only in how many parts it names"""
     A = BK.block_walk(raw)["zone"].assets
-    if len(A) != 1 or A[0]["offset"] != 64 or len(raw) != 64 + A[0]["size"]:
-        raise NetPackError("only a floor pack with one square can be the pattern of a pack for the net alone")
-    return raw[:48] + ROW + net
+    n = len(A)
+    if not n or A[0]["offset"] != 48 + 16 * n or A[-1]["offset"] + A[-1]["size"] != len(raw) or any(a["type"] != A[0]["type"] for a in A):
+        raise NetPackError("only a pack with nothing but floor squares can be the pattern of a pack for the net alone")
+    hd = bytearray(raw[:48])
+    words, many = struct.unpack_from("<II", hd, 0x20)
+    if struct.unpack_from("<I", hd, 0x10)[0] != n or many != n or words not in (0, (n + 31) // 32):
+        raise NetPackError("the head of the pack looks different")
+    struct.pack_into("<I", hd, 0x10, 1)
+    struct.pack_into("<I", hd, 0x24, 1)
+    return bytes(hd) + ROW + net
 
 
 def make(pack, net, out, name=None, maps=None, title=None):

@@ -1,6 +1,7 @@
 """Simple collision for a map: boxes and convex bodies (planes [nx, ny, nz, d], inside: n*x <= d) from the shapes that count as solid.
 A closed convex part becomes that body, a flat convex face a slab behind it, a prop one body of 26 directions unless somebody stands inside,
-and what is left small boxes (model_convert.collision_boxes). check() then asks both walkers' floor: is there ground, is the way free?"""
+and what is left small boxes (boxes(), the rules of model_convert.collision_boxes). check() then asks both walkers' floor: is there ground, is the way free?"""
+import hashlib
 import itertools
 
 import numpy as np
@@ -162,6 +163,49 @@ def small(t, side=6 * VOXEL):
     return np.concatenate(out) if out else t
 
 
+def boxes(t, voxel):
+    """triangles -> occupied cells -> boxes, grown in x, then y, then z. Exactly the boxes of model_convert.collision_boxes, in the same order and without
+    its limit; a cell is one number here and not a row of three, that sorts ten times as fast"""
+    if not len(t):
+        return []
+    a, b, c = t[:, 0], t[:, 1], t[:, 2]
+    lo, hi = (np.floor(f(t.reshape(-1, 3), 0) / voxel) for f in (np.min, np.max))
+    size = hi - lo + 5
+    if not np.isfinite(size).all() or np.prod(size) >= 2.0 ** 62 or max(np.abs(lo).max(), np.abs(hi).max()) >= 2.0 ** 52:
+        return MC.collision_boxes(t, voxel, 10 ** 9)[0]
+    x0, y0, z0 = (int(q) - 2 for q in lo)                        # two empty cells on every side: a neighbour is never on the next row, and a rounded sample still lies inside
+    ny, nz = int(size[1]), int(size[2])
+
+    def cells(p):
+        q = np.floor(p / voxel).astype(np.int64)
+        return np.unique(((q[:, 0] - x0) * ny + q[:, 1] - y0) * nz + q[:, 2] - z0)
+    got = [cells(p) for p in (a, b, c, (a + b + c) / 3.0)]
+    big = np.maximum(np.linalg.norm(b - a, axis=1), np.linalg.norm(c - a, axis=1)) > voxel
+    if big.any():                                                # more samples on the big ones
+        a, b, c = a[big], b[big], c[big]
+        got += [cells(a + (b - a) * (i / 6) + (c - a) * (j / 6)) for i in range(7) for j in range(7 - i)]
+    todo, nx, out = np.unique(np.concatenate(got)).tolist(), ny * nz, []
+    left = set(todo)
+    for v in todo:
+        if v not in left:
+            continue
+        x = v + nx
+        while x in left:
+            x += nx
+        row, dy, dz = range(v, x, nx), nz, 1
+        while all(k + dy in left for k in row):
+            dy += nz
+        flat = [k + d for k in row for d in range(0, dy, nz)]
+        while all(k + dz in left for k in flat):
+            dz += 1
+        left.difference_update(k + d for k in flat for d in range(dz))
+        q, k = divmod(v, nz)
+        i, j = divmod(q, ny)
+        i, j, k = i + x0, j + y0, k + z0
+        out.append([i * voxel, j * voxel, k * voxel, (i + len(row)) * voxel, (j + dy // nz) * voxel, (k + dz) * voxel])
+    return out
+
+
 def near(t, floor):
     """which triangles lie beside a floor place (their middle, in cells of NEAR)"""
     if floor is None or not len(floor) or not len(t):
@@ -261,15 +305,92 @@ def at_heights(floor, hs):
     return np.concatenate([floor + (0, 0, h) for h in hs])
 
 
+def between(floor, gap=100.0, rise=72.0):
+    """the ways from one floor point to the next one beside it -> their two ends. The planning net has a point every 96, and what stands over the
+    way between two of them closes it just as well"""
+    p = np.unique(np.asarray(floor, float).reshape(-1, 3), axis=0)
+    c = np.floor(p[:, :2] / gap).astype(np.int64)
+    c -= c.min(0) - 1
+    wide = int(c[:, 1].max()) + 2
+    key = c[:, 0] * wide + c[:, 1]
+    o = np.argsort(key, kind="stable")
+    k, out = key[o], [np.zeros((0, 2), np.int64)]
+    for d in (0, 1, wide - 1, wide, wide + 1):                   # its own square and half of those around: every pair once
+        a, b = np.searchsorted(k, key + d, "left"), np.searchsorted(k, key + d, "right")
+        for m in range(int((b - a).max())):
+            i = np.flatnonzero(a + m < b)
+            j = o[a[i] + m]
+            w = p[j] - p[i]
+            ok = (np.hypot(w[:, 0], w[:, 1]) <= gap) & (np.abs(w[:, 2]) <= rise) & ((j > i) if d == 0 else True)
+            out.append(np.c_[i, j][ok])
+    out = np.concatenate(out)
+    return p[out[:, 0]], p[out[:, 1]]
+
+
+def through(P, A, B):
+    """where the ways A -> B run through a convex body: the middle of the part inside"""
+    n, d = (B - A) @ P[:, :3].T, P[:, 3] - A @ P[:, :3].T
+    with np.errstate(divide="ignore", invalid="ignore"):
+        t = d / n
+    lo = np.where(n < -1e-9, t, 0).max(1, initial=0)
+    hi = np.where(n > 1e-9, t, 1).min(1, initial=1)
+    k = (lo <= hi) & ((np.abs(n) > 1e-9) | (d >= 0)).all(1)
+    return A[k] + (B - A)[k] * ((lo + hi) / 2)[k, None]
+
+
+def open_under(v, f, pts, near=.5):
+    """is one of these places really free, or do they all lie inside the thing (a rock one walks over)? The first face straight above says it:
+    seen from inside it looks up, a roof or an arch looks down, and nothing above is free as well"""
+    t = np.asarray(v, float)[np.asarray(f, np.int64).reshape(-1, 3)]
+    a, b, c = t[:, 0], t[:, 1], t[:, 2]
+    e, g = b - a, c - a
+    up = e[:, 0] * g[:, 1] - e[:, 1] * g[:, 0]                   # twice the area seen from above, its sign is where the face looks
+    k = np.abs(up) > 1e-6
+    a, e, g, up = a[k], e[k], g[k], up[k]
+    for p in pts:
+        x, y = p[0] - a[:, 0], p[1] - a[:, 1]
+        m, n = (x * g[:, 1] - y * g[:, 0]) / up, (e[:, 0] * y - e[:, 1] * x) / up
+        z = a[:, 2] + m * e[:, 2] + n * g[:, 2] - p[2]
+        hit = (m >= 0) & (n >= 0) & (m + n <= 1) & (z > 0)
+        if not hit.any() or (up[hit & (z <= z[hit].min() + near)] < 0).any():
+            return True
+    return False
+
+
+LAST = {}                                                        # the pieces of every mesh of the last map: maps.scaffold() asks for one map up to 12 times, and only the new barricades differ
+
+
 def make(meshes, floor=None, extra=(), log=print):
     """meshes = import_sources.Mesh list in inches (kind prop / world), floor = places somebody stands on, extra = bodies the source brought
     -> Shapes, {"covered", "blocked"} (shares of the floor places, None without them)"""
-    s, rest, moving = Shapes(), [], []
+    global LAST
+    s, rest, moving, now = Shapes(), [], [], {}
+
+    def known(v, f):
+        """pieces() of a mesh, or what they were the last time (nobody writes into them)"""
+        f = np.asarray(f, np.int64)
+        k = hashlib.sha1(b"%d " % len(v) + v.tobytes() + f.tobytes()).digest()
+        if k not in now:
+            now[k] = LAST[k] if k in LAST else pieces(v, f)
+        return now[k]
     for P in extra:
         s.add(P)
-    people = at_heights(floor, (24, 44, 64)) if floor is not None and len(floor) else None
-    if people is not None:
+    people = None
+    if floor is not None and len(floor):
+        people = at_heights(floor, (24, 44, 64))
         people = people[np.argsort(people[:, 0])]
+        A, B = (at_heights(q, (24, 44, 64)) for q in between(floor))
+        low, high = np.minimum(A, B), np.maximum(A, B)
+
+    def in_the_way(P, v, f):
+        """somebody stands inside, or a way between two places runs through and is really open there"""
+        lo, hi = v.min(0), v.max(0)
+        a, b = np.searchsorted(people[:, 0], (lo[0], hi[0]))
+        if (people[a:b] @ P[:, :3].T <= P[:, 3]).all(1).any():
+            return True
+        k = np.flatnonzero((low[:, 0] <= hi[0]) & (high[:, 0] >= lo[0]))
+        k = k[((low[k] <= hi) & (high[k] >= lo)).all(1)]
+        return len(k) > 0 and open_under(v, f, through(P, A[k], B[k]))
     for m in meshes:
         v = np.asarray(m.v, float).reshape(-1, 3)
         if not len(v) or not len(m.f):
@@ -279,26 +400,26 @@ def make(meshes, floor=None, extra=(), log=print):
             continue
         if m.kind == "prop":
             P = np.c_[DIRS, (v @ DIRS.T).max(0) + 1e-3]
-            a, b = np.searchsorted(people[:, 0], (v[:, 0].min(), v[:, 0].max())) if people is not None else (0, 0)
-            if a == b or not (people[a:b] @ P[:, :3].T <= P[:, 3]).all(1).any():
+            if people is None or not in_the_way(P, v, m.f):
                 s.add(P, np.r_[v.min(0), v.max(0)])
                 continue
-        out, left = pieces(v, m.f)
+        out, left = known(v, m.f)
         for P, b in out:
             s.add(P, b)
         rest.append(left)
     rest = np.concatenate(rest) if rest else np.zeros((0, 3, 3))
     for k, v, f in moving:
         q = s.movers.setdefault("*" + k, Shapes())
-        out, left = pieces(v, f)
+        out, left = known(v, f)
         for P, b in out:
             q.add(P, b)
-        q.boxes += [[float(x) for x in b] for b in MC.collision_boxes(small(left, 6 * FINE), FINE, 10 ** 9)[0]]
+        q.boxes += [[float(x) for x in b] for b in boxes(small(left, 6 * FINE), FINE)]
+    LAST = now
     close = near(rest, floor)
-    boxes = MC.collision_boxes(small(rest[~close]), VOXEL, 10 ** 9)[0] + MC.collision_boxes(small(rest[close], 6 * FINE), FINE, 10 ** 9)[0]
-    s.boxes += [[float(x) for x in b] for b in boxes]
+    steps = boxes(small(rest[~close]), VOXEL) + boxes(small(rest[close], 6 * FINE), FINE)
+    s.boxes += [[float(x) for x in b] for b in steps]
     ends = sum(q.close() for q in (s, *s.movers.values()))
-    log("collision: %d boxes (%d of them small steps for %d triangles), %d convex bodies, %d moving parts, %d open rods closed" % (len(s.boxes), len(boxes), len(rest), len(s.hulls), len(s.movers), ends))
+    log("collision: %d boxes (%d of them small steps for %d triangles), %d convex bodies, %d moving parts, %d open rods closed" % (len(s.boxes), len(steps), len(rest), len(s.hulls), len(s.movers), ends))
     return s, check(s, floor)
 
 

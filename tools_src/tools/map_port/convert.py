@@ -72,7 +72,10 @@ def child(E, args, log, work, task=None):
 
 
 # ---- 1: out of BO3 ---------------------------------------------------------------------------------------------------
-def source(E, name):
+def source(E, name, log=print):
+    from . import others
+    if others.is_one(E, name):                # converted from another game by the launcher
+        return others.bring(E, name, log)
     if name in exports(E):
         return exports(E)[name]
     raise Stop('%s has not been taken out of BO3 yet. The exporter (GrayWolf) is on hold until you approve its network block, so this '
@@ -181,9 +184,15 @@ def offline(E, name, work, log, stop=lambda: False):
     if V.free_gb(work) < OFFLINE_GB:
         raise Stop('Only %.1f GB are free on %s, %d are needed for this step.' % (V.free_gb(work), work[:2], OFFLINE_GB))
     said, seen = [], lambda s: (said.append(s.strip()), log(s))
+    from . import others
+    other = others.is_one(E, name)
     for _try in range(6):                     # the converter refuses while a linker runs; one may start between two of its steps
         del said[:]
-        bad = child(E, ['bw_uce.py', 'run', name, '--through', 'script'], seen, work) or child(E, ['bw_uce.py', 'run', name, '--only', 'repairs'], seen, work)
+        bad = 0
+        if other:                             # a map of another game: its title and game go into the recipe before anything is made from it
+            bad = child(E, ['bw_uce.py', 'run', name, '--through', 'source'], seen, work)
+            others.recipe(E, name, work, log)
+        bad = bad or child(E, ['bw_uce.py', 'run', name, '--through', 'script'], seen, work) or child(E, ['bw_uce.py', 'run', name, '--only', 'repairs'], seen, work)
         if not bad or not any('BLOCKED: running: acts' in q for q in said):
             break
         E.wait_linker(log, stop=stop)
@@ -355,7 +364,8 @@ def room_faults(name, work):
         if not got:
             continue
         want, have = min(p.get('tris') or 0, p.get('in_map') or 0), sum(q.get('tris') or 0 for q in got)
-        if have < .4 * want:
+        # a small strip round the map (ring) is mostly plants, and those are a piece of their own since 12-26 (bw_map_plants.py): Shi No Numa's palms
+        if have < .4 * want and not (p.get('ring') and want < 5000 and any(q.get('plants') for q in P)):
             out.append('%s has %d triangles, its piece of the map has %d' % (fo, have, want))
         far = math.dist([(p['box'][i] + p['box'][i + 3]) / 2 for i in range(3)], (0, 0, 0))
         if all(q.get('radius') and abs(q['radius'] - far) <= heap for q in got) and far > 2 * heap and not full_size(work, fo, got, heap):
@@ -388,8 +398,8 @@ def rooms(E, name, work, log, steps=None):
     if linker:
         ok, why = E.approval(name)
         if not ok:
-            raise Stop('The zone files of %s are not made yet and need the BO7 linker, which needs your approval: %s. You renew it with '
-                       'tools\\bw_owner_auth_renew_20261217.ps1.' % (name, why))
+            from . import permit
+            raise Stop(permit.stop_text(E, name, TITLES.get(name, name)))
         if V.free_gb(work) < ROOMS_GB:
             raise Stop('Only %.1f GB are free on %s. Making the zone files needs %d GB for a while.' % (V.free_gb(work), work[:2], ROOMS_GB))
     for s in steps:
