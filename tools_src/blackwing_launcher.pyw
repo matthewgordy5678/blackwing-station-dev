@@ -71,6 +71,35 @@ def save(path, data):
     os.replace(new, path)
 
 
+def matches_query(query, *fields):
+    """Space-separated terms may match different fields, including parts of asset IDs."""
+    def normalize(value):
+        return str(value).casefold().replace("_", " ").replace("-", " ")
+    haystack = normalize(" ".join(str(v) for v in fields if v is not None))
+    return all(term in haystack for term in normalize(query).split())
+
+
+def filter_maps(sections, query, status):
+    result = []
+    for section in sections:
+        cards = []
+        for card in section["cards"]:
+            badge = card["pill"][0]
+            if status != "All statuses" and status != badge:
+                continue
+            if matches_query(query, section["title"], card["name"], card["sub"],
+                             card["key"], badge, card.get("keywords", "")):
+                cards.append(card)
+        if cards:
+            note = section["note"]
+            if len(cards) != len(section["cards"]):
+                note = f'{len(cards)} of {len(section["cards"])} shown'
+                if section["title"] == "Game modes":
+                    note += "  |  Send includes all modes"
+            result.append(dict(section, cards=cards, note=note))
+    return result
+
+
 def map_state(folder):
     """the badge of a map: its tour summary has to be there and not older than the staged registry or, without one, than the map's own files"""
     if not folder:
@@ -313,7 +342,9 @@ class Launcher:
     def __init__(self, root):
         self.root, self.data, self.q, self.busy = root, Data(), queue.Queue(), False
         self.guns, self.entry, self.op, self.gun, self.pics, self.faces = [], None, None, None, {}, []
-        self.gun_word, self.op_word = "", ""
+        self.gun_word, self.op_word, self.map_word = "", "", ""
+        self.search_fields = {}
+        root.bind("<Control-f>", self.focus_search, add="+")
         c = self.data.config
         self.hud = tk.StringVar(root, c["hud_theme"]); self.crystal = tk.StringVar(root, c.get("elemental_variant", CRYSTALS[0]))
         self.mode, self.gun_show, self.op_show = tk.StringVar(root, "All modes"), tk.StringVar(root, "All guns"), tk.StringVar(root, "Own body")
@@ -389,7 +420,14 @@ class Launcher:
 
     # ---- games
     def games_page(self, parent):
-        self.games = U.CardList(parent, "Games", "Show the launcher where your own games are. A folder only counts when the game's files or exports are really in it.", self.pick_game); self.fill_games(); return self.games
+        def right(parent):
+            row = tk.Frame(parent, bg=U.BG)
+            updates._action(row, "Copy & Paste All Games", lambda: self.take_everything("--all-games"), "primary")
+            updates._action(row, "Results", self.take_everything)
+            return row
+        self.games = U.CardList(parent, "Games", "Auto-convert to the offline library. Large games can take hours and hundreds of GB. No game files change.", self.pick_game, right=right)
+        self.fill_games()
+        return self.games
 
     def fill_games(self):
         cards = []
@@ -399,15 +437,16 @@ class Launcher:
                           "buttons": [{"id": "pick", "text": "Browse", "kind": "neutral"}]})
         look = {"ready": ("READY", "good"), "part": ("PARTLY", "good"), "not yet": ("NOT YET", "dim"), "no": ("LEFT ALONE", "dim")}; rest = []
         for r in getattr(self, "installed", []):
-            use = bool(r["what"]) and r["reader"] in ("own", "graywolf")
+            use = bool(r["what"]) and r["reader"] in ("own", "graywolf") and r["state"] in ("ready", "part")
             rest.append({"key": "pc:" + r["id"], "name": r["name"], "sub": ("Take out: " + ", ".join(r["what"]) + ("   " if r["why"] else "") if r["what"] else "") + r["why"], "lit": use, "pill": look.get(r["state"], (r["state"], "dim")),
-                         "buttons": [{"id": "export", "text": "Export", "kind": "neutral", "on": use}]})
+                         "buttons": [{"id": "all", "text": "Copy & Paste", "kind": "primary", "on": use}, {"id": "export", "text": "Export", "kind": "neutral", "on": use}]})
         self.games.set_sections([{"title": "", "cards": cards}] + ([{"title": "EVERY GAME ON THIS PC", "cards": rest}] if rest else []))
 
     def pick_game(self, key, button):
         if key.startswith("pc:"):
             r = next((r for r in getattr(self, "installed", []) if r["id"] == key[3:]), None)
-            if button and r and r["what"]: self.export_from_game(r)
+            if button == "all" and r: self.take_everything(r["id"])
+            elif button and r and r["what"]: self.export_from_game(r)
             return
         folder = filedialog.askdirectory(parent=self.root, title="Folder of " + GAMES[key][0]) if button else ""
         if folder:
@@ -718,11 +757,55 @@ class Launcher:
             self.cac_warn.configure(text=("Warning: " + "; ".join(bad)) if bad else "")
 
     # ---- maps
+    def focus_search(self, event=None):
+        field = self.search_fields.get(self.shell.key)
+        if field and (event is None or event.widget.winfo_toplevel() == self.root):
+            field.e.focus_set()
+            field.e.selection_range(0, "end")
+            return "break"
+
+    def search_field(self, parent, page, hint, callback, width):
+        field = U.Search(parent, hint, callback, width=width)
+        self.search_fields[page] = field
+        field.pack(side="left", padx=(0, 10))
+        return field
+
+    def search_maps(self, query):
+        self.map_word = query
+        self.fill_maps()
+        self.maps.cv.yview_moveto(0)
+
+    def reset_maps(self):
+        self.mode.set("All modes")
+        self.map_status.set("All statuses")
+        field = self.search_fields["maps"]
+        field.e.focus_set()
+        field.clear()
+
     def maps_page(self, parent):
         def right(p):
-            f = tk.Frame(p, bg=U.BG); updates._action(f, "Any Game", self.import_map); self.port_button = updates._action(f, "Port a BO3 Map", self.port_map); self.choice(f, self.mode, ["All modes"] + [MODE_NAMES[m] for m in MODES], self.fill_maps, 20)
-            self.words(f, "HUD"); self.choice(f, self.hud, ("default", "lego"), self.pick_hud, 9); return f
-        self.maps = U.CardList(parent, "Maps & Modes", "Send to BO7 puts a map into the game; it asks before it changes anything. Below those: every map slot of its own.", self.pick_map, right=right); self.fill_maps(); self.load_game_maps(); return self.maps
+            f = tk.Frame(p, bg=U.BG)
+            updates._action(f, "Any Game", self.import_map)
+            self.port_button = updates._action(f, "Port a BO3 Map", self.port_map)
+            updates._action(f, "Put Into BO7", self.put_into_bo7)
+            updates._action(f, "Take Everything", self.take_everything)
+            return f
+        self.maps = U.CardList(parent, "Maps & Modes", "Search by name, game or ID. Send to BO7 asks before changing files.", self.pick_map, right=right)
+        row = tk.Frame(self.maps, bg=U.BG)
+        row.pack(after=self.maps.head, fill="x", padx=18, pady=(0, 6))
+        self.search_field(row, "maps", "Find maps or modes (Ctrl+F)", self.search_maps, 25)
+        self.choice(row, self.mode, ["All modes"] + [MODE_NAMES[m] for m in MODES], self.fill_maps, 17)
+        self.map_status = tk.StringVar(self.root, "All statuses")
+        self.choice(row, self.map_status, ["All statuses", "IN BO7", "CAN BE SENT", "NOT EXPORTED",
+                                           "STAGED", "OUT OF DATE", "NOT IN BO7"], self.fill_maps, 16)
+        updates._action(row, "Reset", self.reset_maps)
+        self.words(row, "HUD")
+        self.choice(row, self.hud, ("default", "lego"), self.pick_hud, 9)
+        self.map_count = tk.StringVar(self.root)
+        tk.Label(row, textvariable=self.map_count, bg=U.BG, fg=U.DIM).pack(side="right")
+        self.fill_maps()
+        self.load_game_maps()
+        return self.maps
 
     def import_map(self):
         intake.window(self)
@@ -774,6 +857,75 @@ class Launcher:
             self.say("One-Click Map did not open: %s" % exc, "bad"); return
         self.say("One-Click Map is opening. It makes the map, then asks before it goes into BO7." if go else "Opening One-Click Map\u2026 pick a map there and press its button.", "good")
 
+    def open_tool(self, file, what, *args):
+        """one of the project's own windows, as its own program (Python 3.12)"""
+        tool, python = BASE_DIR / "tools" / file, qa_python()
+        if not tool.is_file() or python is None:
+            self.say("%s needs %s." % (what, "Python 3.12" if tool.is_file() else "tools/%s next to the launcher" % file), "bad"); return
+        try:
+            subprocess.Popen(python + [str(tool), *args], cwd=BASE_DIR, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except OSError as exc:
+            self.say("%s did not open: %s" % (what, exc), "bad"); return
+        self.say("Opening %s\u2026" % what, "good")
+
+    def put_into_bo7(self):
+        self.open_tool("bw_put_into_bo7.pyw", "Put Into BO7")
+
+    def take_everything(self, game=""):
+        self.open_tool("bw_take_all.pyw", "Take Everything", *(["--start", game] if game else []))
+
+    # ---- game modes
+    def mode_sections(self):
+        try:
+            modes = json.loads((BASE_DIR / "data" / "modes" / "modes.json").read_text(encoding="utf-8"))["modes"]
+        except (OSError, ValueError, KeyError):
+            return []
+        try:                                       # what the game has now: the names in Mode Maker's own block of the menu file
+            kronos = Path(self.data.config.get("kronos_client_dir") or "C:/BO7 Kronos/cod25/kronos")
+            text = (kronos / "mods" / "blackwing_menu" / "lua" / "blackwing_native_modes_post.lua").read_text(encoding="utf-8", errors="replace")
+            block = text.split("-- MODE MAKER BEGIN", 1)[1].split("-- MODE MAKER END", 1)[0].lower()
+        except (OSError, IndexError):
+            block = ""
+        cards = []
+        for m in modes:
+            here = m["name"].lower() in block
+            cards.append({"key": "o:" + m["id"], "name": m["name"], "sub": m.get("description", ""), "lit": here, "pill": ("IN BO7", "good") if here else ("NOT IN BO7", "warn"),
+                          "buttons": [{"id": "edit", "text": "Edit", "kind": "soft"}, {"id": "send", "text": "Send to BO7", "kind": "primary"}]})
+        return [{"title": "Game modes", "note": "%d modes; Send to BO7 puts them all in together" % len(cards), "cards": cards}]
+
+    def send_modes(self):
+        tool, python = BASE_DIR / "tools" / "mode_build.py", qa_python()
+        if not tool.is_file() or python is None:
+            self.say("Sending modes needs tools/mode_build.py and Python 3.12.", "bad"); return
+        if getattr(self, "modes_busy", False):
+            self.say("The modes are already on their way.", "warn"); return
+        if not messagebox.askokcancel("Game modes", "Put all the game modes into BO7?\n\nThey are checked first and the old files are backed up. BO7 must be closed.", parent=self.root):
+            return
+        self.modes_busy, out = True, []
+        self.say("Checking the game modes and putting them in\u2026 this can take some minutes.")
+
+        def work():
+            stage = Path(tempfile.gettempdir()) / "blackwing_modes_send"
+            try:
+                r = subprocess.run(python + ["-X", "utf8", str(tool), "build", "--stage", str(stage), "--apply"], cwd=BASE_DIR, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                                   encoding="utf-8", errors="replace", timeout=1800, env=dict(os.environ, BW_MODEMAKER_NO_ZIP="1"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                out.append(json.loads([ln for ln in r.stdout.splitlines() if ln.startswith("RESULT ")][-1][7:]))
+            except (OSError, ValueError, IndexError, subprocess.SubprocessError) as exc:
+                out.append({"errors": [str(exc)]})
+
+        def wait():
+            if not out:
+                self.root.after(300, wait); return
+            self.modes_busy = False
+            res = out[0]
+            if res.get("applied"):
+                self.say("The game modes are in BO7." if res.get("changed") else "BO7 already had these game modes.", "good"); self.fill_maps()
+            else:
+                why = "; ".join(res.get("errors") or []) or "the checks did not pass"
+                self.say("The game modes were not put in: %s" % why, "bad")
+                messagebox.showwarning("Game modes", "Nothing was changed.\n\n%s" % why[:900], parent=self.root)
+        threading.Thread(target=work, daemon=True).start(); self.root.after(300, wait)
+
     def fill_maps(self):
         groups = {}
         for i, e in enumerate(self.data.entries):
@@ -783,10 +935,15 @@ class Launcher:
                 folder = self.map_folder(e)
                 state = map_state(folder)
                 groups.setdefault((SOURCES.get(e.get("source_game"), str(e.get("source_game"))), mode), []).append(
-                    {"key": "m%d" % i, "name": e.get("display_name", "?"), "sub": "   |   ".join(str(e.get(k, "?")) for k in ("host_map_id", "zone_prefix", "worldspawn_id")), "lit": on,
+                    {"key": "m%d" % i, "keywords": f"{mode} {e.get('source_game', '')}", "name": e.get("display_name", "?"), "sub": "   |   ".join(str(e.get(k, "?")) for k in ("host_map_id", "zone_prefix", "worldspawn_id")), "lit": on,
                      "pill": state,
                      "buttons": [{"id":"folder", "text":"Open Map Folder", "kind":"neutral", "on":bool(folder)}] + self.pick_button(on)})
-        self.maps.set_sections(self.game_map_sections() + [{"title": g, "note": "%s, %d" % (m, len(c)), "cards": c} for (g, m), c in sorted(groups.items())], "No map slot has this mode yet.")
+        sections = self.game_map_sections() + self.mode_sections() if self.mode.get() == "All modes" else []
+        sections += [
+            {"title": g, "note": "%s, %d" % (m, len(c)), "cards": c} for (g, m), c in sorted(groups.items())]
+        shown = filter_maps(sections, self.map_word, self.map_status.get())
+        self.map_count.set("%d shown" % sum(len(group["cards"]) for group in shown))
+        self.maps.set_sections(shown, "No matches. Reset clears the search and filters.")
 
     def map_folder(self, entry):
         value = entry.get("output_folder")
@@ -956,6 +1113,12 @@ class Launcher:
         threading.Thread(target=work, daemon=True).start()
 
     def pick_map(self, key, _button):
+        if key.startswith("o:"):
+            if _button == "send":
+                self.send_modes()
+            else:
+                self.open_tool("mode_maker.pyw", "Mode Maker")
+            return
         if key.startswith("g:"):
             self.port_map(key[2:], _button == "send")
             return
@@ -975,7 +1138,7 @@ class Launcher:
     def armory_page(self, parent):
         def right(p):
             f = tk.Frame(p, bg=U.BG); self.words(f, "Saber crystal"); self.choice(f, self.crystal, CRYSTALS, self.pick_crystal, 10)
-            self.choice(f, self.gun_show, ("All guns", "Everything OK", "Something missing"), self.fill_guns, 17); U.Search(f, "Search guns", self.search_guns, width=18).pack(side="left"); return f
+            self.choice(f, self.gun_show, ("All guns", "Everything OK", "Something missing"), self.fill_guns, 17); self.search_field(f, "armory", "Search guns", self.search_guns, 18); return f
         self.rack = U.Rack(parent, "Armory", "Hands, sound and effects as they really are in your game.", self.pick_gun, right=right); self.fill_guns(); return self.rack
 
     def search_guns(self, t):
@@ -999,7 +1162,7 @@ class Launcher:
         groups, want = {}, self.gun_show.get()
         for g in self.guns:
             b = g["badges"]; good = bool(b) and not any(x.startswith("no ") for x in b)
-            if (want == "All guns" or good == (want == "Everything OK")) and all(w in ("%s %s %s" % (g["name"], g["key"], g["tab"])).lower() for w in self.gun_word.lower().split()):
+            if (want == "All guns" or good == (want == "Everything OK")) and matches_query(self.gun_word, g["name"], g["key"], g["tab"], *b):
                 on = g["key"] == self.gun
                 groups.setdefault(g["tab"], []).append({"key": g["key"], "name": g["name"], "sub": " · ".join(b) or "nothing to check yet", "image": self.gun_picture(g), "lit": g["state"] == "in",
                                                         "pill": STATES.get(g["state"], (g["state"], "dim")), "buttons": self.pick_button(on)})
@@ -1014,7 +1177,7 @@ class Launcher:
     # ---- operators
     def ops_page(self, parent):
         def right(p):
-            f = tk.Frame(p, bg=U.BG); self.choice(f, self.op_show, ("Own body", "All"), self.fill_ops, 12); U.Search(f, "Search operators", self.search_ops, width=22).pack(side="left"); return f
+            f = tk.Frame(p, bg=U.BG); self.choice(f, self.op_show, ("Own body", "All"), self.fill_ops, 12); self.search_field(f, "operators", "Search operators", self.search_ops, 22); return f
         self.ops = U.CardList(parent, "Operators", "Who you play as. All shows every operator of the menu; one with a stock body has the name, picture and perk, but a normal BO7 body.", self.pick_op, right=right, card_h=84, pic_w=72); self.fill_ops(); return self.ops
 
     def search_ops(self, t):
@@ -1025,7 +1188,7 @@ class Launcher:
             return
         cards, self.faces = [], []
         for i, o in enumerate(self.data.operators):
-            if (o.get("active") or self.op_show.get() == "All" or self.op_word) and all(w in ("%s %s %s" % (o.get("id"), o.get("name"), o.get("slug"))).lower() for w in self.op_word.lower().split()):
+            if (o.get("active") or self.op_show.get() == "All" or self.op_word) and matches_query(self.op_word, o.get("id"), o.get("name"), o.get("slug"), (o.get("match") or {}).get("body")):
                 r = {} if o.get("newer") else self.data.rigs.get(o.get("id")) or {}
                 body = (o.get("match") or {}).get("body") or ("not in the manifest yet" if o.get("newer") else "BO7 look")
                 more = "   |   %s bones, %s missing weights" % (r.get("bones"), r.get("missing_weights")) if r else ""
@@ -1408,6 +1571,31 @@ def main():
 
 
 if __name__ == "__main__":
+    if "--smoke-find" in sys.argv:
+        sys.argv.append("--smoke-settings")  # keep the test offline
+        root, app = main()
+        root.withdraw()
+        try:
+            app.load_game_maps = lambda: None
+            app.game_maps = [{"map": "zm_find_test", "title": "Search fixture", "state": "not out of BO3"}]
+            app.shell.show("maps")
+            app.search_maps("fixture zm-find")
+            if not app.maps.card("g:zm_find_test") or app.map_count.get() != "1 shown":
+                sys.exit(1)
+            app.map_status.set("STAGED")
+            app.fill_maps()
+            if app.maps.sections:
+                sys.exit(2)
+            app.reset_maps()
+            if not app.maps.card("g:zm_find_test"):
+                sys.exit(3)
+            for key in ("maps", "armory", "operators"):
+                app.shell.show(key)
+                if app.focus_search() != "break":
+                    sys.exit(4)
+        finally:
+            root.destroy()
+        sys.exit(0)
     if "--smoke-map-intake" in sys.argv:
         import time
         if [(g, m) for _, g, m in intake.available(BASE)] != [("sample", "plaza")]:
