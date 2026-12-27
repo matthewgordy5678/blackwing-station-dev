@@ -366,7 +366,7 @@ def _run(R, confirm, rebuild):
         F['own_place'] = {k: p[k] for k in ('level', 'mod', 'off', 'switches', 'no_pictures')}
         if p['no_pictures']:
             R.add([{'group': 'menu', 'ok': False, 'must': False, 'text': 'pictures of the level that are missing: ' + ', '.join(p['no_pictures'])}])
-        if p['no_guns']:
+        if p.get('no_guns'):
             R.add([{'group': 'menu', 'ok': False, 'must': False, 'text': 'guns that are not in this map, because their pack is on as many maps as the mod loader takes: ' + ', '.join(p['no_guns'])}])
         return '%s, box and guns know it%s' % (p['level'], '; %s goes off for it' % ' and '.join(p['off']) if p['off'] else '')
     R.stage('place', place)

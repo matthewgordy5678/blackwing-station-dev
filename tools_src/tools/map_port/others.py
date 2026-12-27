@@ -7,6 +7,7 @@ entity list, the pictures, the sky, the walk net. That is what the BO3 exporter 
 What a BO3 map brings along and these often do not, is added here, and the mark says so: a sun, lamps in rooms that would be black, a sky.
 Files only. The converted map itself is only read."""
 import glob
+import hashlib
 import json
 import math
 import os
@@ -385,6 +386,25 @@ def _pictures(folder, mats):
     return sorted(out.items())
 
 
+def _key(folder, src, pics):
+    """one word for everything bring() takes of a converted map: the scene, its material list and its entities, the pictures of the
+    materials, the sky (its record and its picture) and the light and walk records. If any of them changes, the copy is made again"""
+    rows = {'geometry/scene.glb': src, 'geometry/scene.materials.json': src[:-4] + '.materials.json', 'geometry/scene.map_ents': src[:-4] + '.map_ents'}
+    rows.update((r.replace(os.sep, '/'), a) for a, r in pics)
+    for n in ('environment.json', 'lighting.json', 'nav.json'):
+        p = os.path.join(folder, n)
+        if os.path.isfile(p):
+            rows[n] = p
+    sky = (V.jread(os.path.join(folder, 'environment.json'), {}) or {}).get('sky') or {}
+    have = os.path.join(folder, *str(sky.get('picture') or '-').split('/'))
+    if os.path.isfile(have) and V.within(have, folder):
+        rows[os.path.relpath(have, folder).replace(os.sep, '/')] = have
+    h = hashlib.sha256()
+    for r, p in sorted(rows.items()):
+        h.update(r.encode('utf-8', 'surrogateescape') + b'\0' + V.sha(p).encode() + b'\0')
+    return h.hexdigest()
+
+
 def bring(E, name, log=print, rules=RULES):
     """the converted map -> <exports>/bo3_map_<zm>/bo3, once; again when it was converted again, or came over with older rules. -> the .glb"""
     q = found(E).get(name)
@@ -397,15 +417,15 @@ def bring(E, name, log=print, rules=RULES):
     if not q['ok']:
         raise Stop('%s was converted, but %s. Convert it again first.' % (q['title'], q['why']))
     src = os.path.join(q['folder'], 'geometry', 'scene.glb')
-    key = V.sha(src)
-    if old and old.get('sha256') == key and (old.get('rules') or 0) >= rules and os.path.isfile(glb):
-        return glb
-    if os.path.isdir(to) and not old:
-        raise Stop('%s is there already and did not come from another game; it is not replaced.' % to)
     mats = (V.jread(src[:-4] + '.materials.json', {}) or {}).get('materials') or []
     if not mats:
         raise Stop('The material list of %s can not be read.' % q['title'])
     pics = _pictures(q['folder'], mats)
+    key = _key(q['folder'], src, pics)
+    if old and old.get('inputs') == key and (old.get('rules') or 0) >= rules and os.path.isfile(glb):
+        return glb
+    if os.path.isdir(to) and not old:
+        raise Stop('%s is there already and did not come from another game; it is not replaced.' % to)
     need = (sum(os.path.getsize(a) for a, _b in pics) + os.path.getsize(src)) / V.GB + 1
     if V.free_gb(E.exports) < need:
         raise Stop('Only %.1f GB are free on %s, %.1f are needed for this map.' % (V.free_gb(E.exports), E.exports[:2], need))
@@ -445,7 +465,7 @@ def bring(E, name, log=print, rules=RULES):
             form['edge'] = play_area.limit(at, W.entities(at[:-4] + '.map_ents'), log)
         did = light(E, at, q['folder'], pic, log)
         V.jwrite(os.path.join(new, MARK), {'schema': 'blackwing_from_other_game/1', 'map_to': name, 'own': q['own'], 'title': q['title'], 'game': q['game'], 'game_name': q['game_name'],
-                                           'menu': GROUP.get(q['game'], 'Blackwing'), 'from': q['folder'], 'converted': q['made'], 'sha256': key, 'rules': RULES, 'at': V.now(),
+                                           'menu': GROUP.get(q['game'], 'Blackwing'), 'from': q['folder'], 'converted': q['made'], 'sha256': V.sha(src), 'inputs': key, 'rules': RULES, 'at': V.now(),
                                            'sky': sky, 'sky_is_the_games_own': own, 'light': did, 'shapes': form, 'pictures': len(pics), 'played': 'no: offline files only'})
     except BaseException:
         shutil.rmtree(new, ignore_errors=True)
@@ -470,7 +490,7 @@ def begin(E, name, work, log=print):
     glb = bring(E, name, log, 0 if _hours(work, name) else RULES)
     m, p = V.jread(os.path.join(home(E, name), MARK)), os.path.join(work, MARK)
     was = V.jread(p) or {}
-    if os.path.isfile(C.own(work, name, 'recipe.json')) and any(was.get(k) != m.get(k) for k in ('sha256', 'rules')):
+    if os.path.isfile(C.own(work, name, 'recipe.json')) and any(was.get(k) != m.get(k) for k in ('sha256', 'inputs', 'rules')):
         old = work + '.old_' + V.stamp()
         try:
             os.rename(work, old)
