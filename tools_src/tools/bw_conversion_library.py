@@ -40,11 +40,13 @@ def folder(base, row):
 def window(parent, base, title):
     import tkinter as tk
     from tkinter import ttk
+    import bw_library_actions as actions
     rows = read(base)
     win = tk.Toplevel(parent)
     win.title("Converted assets | " + title)
-    win.geometry("850x510")
+    win.geometry("1000x570")
     win.minsize(590, 340)
+    ttk.Label(win, text="Converted means files were generated. Source fidelity and BO7 gameplay require separate verification.", wraplength=560, padding=(10, 4)).pack(anchor="w")
     top = ttk.Frame(win, padding=10)
     top.pack(fill="x")
     query, state = tk.StringVar(win), tk.StringVar(win, "All")
@@ -63,7 +65,7 @@ def window(parent, base, title):
     bar = ttk.Scrollbar(box, command=tree.yview)
     tree.configure(yscrollcommand=bar.set)
     bar.pack(side="right", fill="y")
-    tree.pack(fill="both", expand=True)
+
     bottom = ttk.Frame(win, padding=10)
     bottom.pack(fill="x")
     ttk.Label(bottom, textvariable=detail, wraplength=390).pack(side="left", fill="x", expand=True)
@@ -75,7 +77,7 @@ def window(parent, base, title):
             page[0] = 0
         else:
             page[0] += delta
-        found = list(visible(rows, query.get(), state.get()))
+        found = list(visible(subset(), query.get(), state.get()))
         shown[:] = found[page[0]:page[0]+300]
         tree.delete(*tree.get_children())
         for i, row in enumerate(shown):
@@ -126,5 +128,8 @@ def window(parent, base, title):
     tree.bind("<Double-1>", lambda _: open_selected())
     for var in (query, state):
         var.trace_add("write", lambda *_: refresh())
+    subset = actions.tools(win, base, rows, selected, refresh, detail)
+    actions.inspector(box, base, tree, selected)
+    tree.pack(fill="both", expand=True)
     refresh()
     return win

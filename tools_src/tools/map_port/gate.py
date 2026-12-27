@@ -45,7 +45,7 @@ def tour(recipe, solid):
                 seen.add(j)
                 todo.append(j)
     cover = len(seen) / len(P)
-    row(rows, 'tour', cover >= .9, '%d of %d walk points can be reached from the start (%.0f%%)' % (len(seen), len(P), 100 * cover))
+    row(rows, 'tour', len(seen) == len(P), '%d of %d walk points can be reached from the start (%.0f%%)' % (len(seen), len(P), 100 * len(seen) // len(P)))
     far = []
     for p in recipe.get('props') or []:
         if p.get('kind') not in ('window', 'perk', 'pap', 'wallbuy', 'box', 'gum'):
@@ -323,7 +323,7 @@ def walk(E, map_text, wide=False):
         order.append(i)
         del shut[i]
     cover = len(seen) / len(P)
-    row(rows, 'walk', cover >= .9, '%d of %d walk points can be reached when the doors are bought one by one (%.0f%%)' % (len(seen), len(P), 100 * cover))
+    row(rows, 'walk', len(seen) == len(P), '%d of %d walk points can be reached when the doors are bought one by one (%.0f%%)' % (len(seen), len(P), 100 * len(seen) // len(P)))
     row(rows, 'walk', not shut, 'all %d doors can be bought, one after the other' % len(doors) if not shut else 'doors nobody can ever get to: %s' % ', '.join(sorted(shut)), must=False)
     free = [i for i, d in doors.items() if not d['cost'] and not d['power']]
     row(rows, 'walk', not free, 'every door has a price or needs the power' if not free else 'doors without a price (free for everybody): %s' % ', '.join(free), must=False)

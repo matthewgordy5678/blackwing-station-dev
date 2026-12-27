@@ -46,6 +46,42 @@ def _link(src, dst):
 
 
 # ---- the package -----------------------------------------------------------------------------------------------------
+def parity_review(checks):
+    """Current and legacy handoffs. Offline geometry never proves native parity."""
+    gaps, covered = [], set()
+    for row in checks or []:
+        if not isinstance(row, dict):
+            gaps.append("Malformed check")
+            continue
+        group, text = row.get("group"), str(row.get("text", ""))
+        match = re.match(r"(\d+) of (\d+) walk points can be reached", text)
+        if match and group in ("tour", "walk"):
+            reached, total = map(int, match.groups())
+            covered.add(group)
+            if not total or reached != total:
+                gaps.append(f"{group}: {reached}/{total} walk points")
+                continue
+        if row.get("ok") is not True:
+            gaps.append(f"{group}: {text[:160]}")
+        elif group == "invisible walls" and re.search(r"one of the [1-9]\d* walkways", text):
+            covered.add(group)
+    for key in ("tour", "walk", "invisible walls"):
+        if key not in covered and not any(g.startswith(key + ":") for g in gaps):
+            gaps.append("Missing check: " + key)
+    priority = {"zombie walk": 0, "invisible walls": 1, "conversion": 2, "tour": 3, "walk": 4}
+    gaps.sort(key=lambda item: priority.get(item.split(":", 1)[0], 5))
+    return {"status": "needs_review" if gaps else "offline_checks_only",
+            "release_verified": False, "issues": gaps}
+
+
+def parity_notice(checks):
+    issues = parity_review(checks)["issues"]
+    summary = "TEST BUILD ONLY. Source fidelity and BO7 gameplay unverified."
+    if issues:
+        summary += " %d unresolved checks. " % len(issues) + " | ".join(issues[:3])
+    return summary
+
+
 def make(E, name, title, folder, texts, zone_dirs, images, switches, checks, gscc=None, host=V.HOST, stores=None, packs=None, sizes=None, own=None, kept=None):
     """texts = {rel: new text}, zone_dirs = {folder in mods: source folder}, images = {rel: source},
     stores = {switch file in kronos: {name: value}} (look-alike maps), packs = every zone folder of the map, also the ones that are in Kronos already,
@@ -75,14 +111,14 @@ def make(E, name, title, folder, texts, zone_dirs, images, switches, checks, gsc
                 _link(os.path.join(src, n), _at(mods, rel))
                 add(rel, base(rel))
     hand = {'format': FORMAT, 'map': name, 'title': title, 'own': own, 'kept': kept or {}, 'made': V.now(), 'host': host, 'files': files, 'switches': switches, 'stores': stores or {}, 'packs': packs or [], 'script_bytes': {'%s/scripts/%s' % k: n for k, n in (sizes or {}).items()},
-            'checks': checks, 'played': 'not by this tool: only a match in BO7 shows that the map works',
+            'checks': checks, 'fidelity_review': parity_review(checks), 'played': 'not by this tool: only a match in BO7 shows that the map works',
             'how': 'Install with the one-click map tool. By hand: BO7 and the launcher closed, copy the folders in mods to '
                    'cod25/kronos/mods, set the switches in cod25/kronos/mods.json and the values of stores in the files named there '
                    '(below cod25/kronos). Files with a base_sha256 replace exactly that file.'}
     V.jwrite(os.path.join(folder, 'KRONOS_HANDOFF.json'), hand)
     V.write(os.path.join(folder, 'SHA256SUMS.txt'), ''.join('%s *mods/%s\n' % (f['sha256'], f['path']) for f in files))
     V.write(os.path.join(folder, 'README.txt'), '%s for BO7 (Kronos), made %s\n\n%s\n'
-            'State: staged. Checks passed on this PC; not played yet.\n\n%s\n' % (title, V.now(), OWN if zone_dirs or images else PROPS, '\n'.join(
+            'State: staged. %s\n\n%s\n' % (title, V.now(), OWN if zone_dirs or images else PROPS, parity_notice(checks), '\n'.join(
                 '%s  %-10s %s' % ('ok  ' if c['ok'] else 'FAIL' if c['must'] else 'note', c['group'], c['text']) for c in checks)))
     return hand
 
@@ -261,6 +297,7 @@ def install(E, folder, confirm, log=print):
     ask = '%s goes into Kronos: %d new files, %d changed files (saved first), %d mods switched%s. Go on?' % (
         h['title'], sum(f['new'] for f in todo), sum(not f['new'] for f in todo), len(sw) + sum(len(s['set']) for s in st.values()),
         ' (off: %s)' % ', '.join(sorted(k for k, v in sw.items() if v is False)) if False in sw.values() else '')
+    ask = parity_notice(h.get("checks")) + "\n" + ask
     if confirm(ask) is not True:
         raise Stop('Nothing was changed.')
     closed(E)

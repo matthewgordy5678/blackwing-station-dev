@@ -477,6 +477,11 @@ def validate_report(report, validator_paths=None):
             _err(errors, "external_validator_failed", f"external validator {name} failed on supplied payload")
 
     has_loss = bool(ledger or subs or declared_material_loss)
+    if state == "production":
+        if has_loss:
+            _err(errors, "production_loss", "Production requires zero losses and substitutions")
+        if not source or set(diff["matched"]) != set(source):
+            _err(errors, "production_coverage", "Every original item needs a matching output")
     if r.get("claimed_classification") == "exact" and has_loss:
         _err(errors, "exact_claim_with_loss", "claimed exact but loss/substitution ledger is non-empty")
     if r.get("claimed_classification") not in (None, "exact", "lossy_declared"):
