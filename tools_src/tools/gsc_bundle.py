@@ -386,12 +386,18 @@ def link_problem(path, work):
             sys.path.insert(0, here)
         import gsc_port_core as G
         r = G.check(path, work=work)
-    except Exception as e:  # noqa: BLE001 - no database / no decompiler: the compile checks still count
-        say("  link check not possible: %s" % e)
-        return ""
-    if not r["missing"]:
-        return ""
-    return "BO7 would refuse this script: " + "; ".join("%s (%s)" % (m["call"], m["why"]) for m in r["missing"][:8])
+    except Exception as e:  # Missing evidence must not look like a clean link check.
+        return "BO7 link check unavailable: %s" % e
+    if r.get("compile"):
+        return "BO7 link check could not compile: %s" % r["compile"]
+    for field, label in (("missing", "BO7 would refuse this script"),
+                         ("unproven", "Unverified BO7 builtin")):
+        calls = r.get(field)
+        if not isinstance(calls, list):
+            return "Incomplete BO7 link check: missing %s results" % field
+        if calls:
+            return label + ": " + "; ".join("%s (%s)" % (m["call"], m["why"]) for m in calls[:8])
+    return "" if r.get("ok") is True else "BO7 link check did not pass"
 
 
 def check_gsc(path, work, kronos_name=None):
@@ -400,6 +406,20 @@ def check_gsc(path, work, kronos_name=None):
     os.makedirs(work, exist_ok=True)
     base = os.path.join(work, stem + "_pc")
     t0 = time.time()
+    # 12-25: the compile for the check and the one for Kronos do not need each other, so they run side by side (one core each)
+    kb = os.path.join(work, "k_" + stem)
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+    side = pool.submit(run, [ACTS, "gscc", path, "-o", kb, "-g", "bo7", "-p", "bo7", "--name",
+                             "custom_scripts/%s.gsc" % kronos_name]) if kronos_name else None
+    pool.shutdown(wait=False)
+    try:
+        return _check_gsc(path, work, base, kb, side, t0)
+    finally:
+        if side:
+            concurrent.futures.wait([side])               # no acts.exe of ours is left running when the lock goes back
+
+
+def _check_gsc(path, work, base, kb, side, t0):
     code, out = run([ACTS, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, path])
     if code != 0 or not os.path.isfile(base + ".gscc"):
         return {"ok": False, "detail": "acts gscc -g bo7 failed: " + out.strip()[-600:], "gscc": None}
@@ -413,10 +433,8 @@ def check_gsc(path, work, kronos_name=None):
     if not files or zero:
         return {"ok": False, "detail": "gscd: %d asm files, GetZero %d (must be 0)" % (files, zero), "gscc": None}
     kgscc = None
-    if kronos_name:
-        kb = os.path.join(work, "k_" + stem)
-        code, out = run([ACTS, "gscc", path, "-o", kb, "-g", "bo7", "-p", "bo7", "--name",
-                         "custom_scripts/%s.gsc" % kronos_name])
+    if side:
+        code, out = side.result()
         if code != 0 or not os.path.isfile(kb + ".gscc"):
             return {"ok": False, "detail": "Kronos-style compile failed: " + out.strip()[-600:], "gscc": None}
         kgscc = kb + ".gscc"

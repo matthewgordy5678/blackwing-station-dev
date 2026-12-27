@@ -4,11 +4,29 @@ import sys
 import tempfile
 import unittest
 
-D = tempfile.mkdtemp(prefix="bw_bundle_test_")
-os.environ.update(BW_GSCBUNDLE_KRONOS=os.path.join(D, "k"), BW_GSCBUNDLE_WORKBENCH=os.path.join(D, "wb"), BW_BACKUPS=os.path.join(D, "b"))
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import bw_backup  # noqa: E402
-import gsc_bundle as G  # noqa: E402
+import importlib.util
+from pathlib import Path
+from unittest.mock import patch
+
+TOOLS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TOOLS))
+import bw_backup
+import test_everything_core
+
+
+def isolated_bundle(root):
+    # Discovery can have already imported the production module. Never use its globals.
+    spec = importlib.util.spec_from_file_location("isolated_bundle", TOOLS / "gsc_bundle.py")
+    module = importlib.util.module_from_spec(spec)
+    with patch.dict(os.environ, BW_GSCBUNDLE_KRONOS=str(root / "k"),
+                    BW_GSCBUNDLE_WORKBENCH=str(root / "wb"), BW_BACKUPS=str(root / "b")):
+        spec.loader.exec_module(module)
+    for key in ("KRONOS", "MOD", "SCRIPTS", "COMPILED", "WORKBENCH", "STAGE", "CONFIG", "DATA", "STATE"):
+        if not Path(getattr(module, key)).resolve().is_relative_to(root):
+            raise RuntimeError("Unsafe bundle test path: " + key)
+    if not Path(module.src_dir()).resolve().is_relative_to(root):
+        raise RuntimeError("Unsafe source path")
+    return module
 
 
 def put(p, text):
@@ -28,6 +46,10 @@ def tree():
 
 class T(unittest.TestCase):
     def setUp(self):
+        global G
+        root = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="bw_bundle_test_"))).resolve()
+        G = isolated_bundle(root)
+        self.enterContext(patch.object(test_everything_core, "enqueue", return_value=None))
         for n in ("zm_bwb_a", "zm_bwb_b"):
             put(os.path.join(G.SCRIPTS, n + ".gsc"), "old " + n)
             put(os.path.join(G.COMPILED, n + ".gscc"), "OLD " + n)
