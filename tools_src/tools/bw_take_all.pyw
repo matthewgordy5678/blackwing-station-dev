@@ -389,6 +389,17 @@ def window(first=""):
     root = tk.Tk(); root.title("Take Everything"); root.geometry("820x640"); q = queue.Queue(); now = [None]
     tk.Label(root, text="Your installed games. Export and automatically convert supported assets. Offline only.\nCopies go to %s. A big game can take many hours and hundreds of GB." % OUT,
              justify="left", wraplength=780).pack(anchor="w", padx=12, pady=8)
+    def import_mode():
+        try:
+            subprocess.Popen(P.python() + ["-B", str(HERE / "mode_maker.pyw")],
+                             cwd=BASE, env=dict(os.environ, BW_IMPORT_MODE_DIALOG="1"), creationflags=NOWIN)
+        except OSError as exc:
+            messagebox.showerror("Mode Maker", str(exc), parent=root)
+
+    modes = ttk.Frame(root)
+    modes.pack(fill="x", padx=12)
+    ttk.Button(modes, text="Import Game Mode", command=import_mode).pack(side="left")
+    ttk.Label(modes, text="  Any game  |  JSON, INI or CFG rules  |  Review in Mode Maker").pack(side="left")
     status = tk.Label(root, text="Looking at your games ...", anchor="w", justify="left", wraplength=780, font=("Segoe UI", 10, "bold")); status.pack(side="bottom", fill="x", padx=12, pady=8)
     stop = ttk.Button(root, text="Stop", state="disabled", command=lambda: now[0] and now[0].stop()); stop.pack(side="bottom", anchor="e", padx=12)
     meter = ttk.Progressbar(root, maximum=100)

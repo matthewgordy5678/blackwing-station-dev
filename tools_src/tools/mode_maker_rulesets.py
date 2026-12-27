@@ -167,7 +167,7 @@ class RuleSetsTab:
                              exportselection=False, bd=0, highlightthickness=0)
         self.lb.pack(fill="y", expand=True)
         self.lb.bind("<<ListboxSelect>>", self.on_pick)
-        for txt, cmd in (("New rule set", self.new), ("Copy", self.copy), ("Remove", self.remove),
+        for txt, cmd in (("Import Game Mode", self.import_game_mode), ("New rule set", self.new), ("Copy", self.copy), ("Remove", self.remove),
                          ("Add the Bullet Bank example", self.example)):
             ttk.Button(left, text=txt, command=cmd).pack(fill="x", pady=1)
         right = ttk.Frame(body)
@@ -239,6 +239,25 @@ class RuleSetsTab:
             rid = "%s_%d" % (base, n)
             n += 1
         return rid
+
+    def import_game_mode(self):
+        from tkinter import filedialog
+        import bw_mode_import
+        path = filedialog.askopenfilename(parent=self.tab, title="Import mode rules from any game",
+            filetypes=[("Mode settings", "*.json *.ini *.cfg")])
+        if not path:
+            return
+        try:
+            rs, notes = bw_mode_import.convert(path, self.free_id)
+        except (OSError, ValueError, RecursionError) as exc:
+            messagebox.showerror("Cannot import mode", str(exc)[:600], parent=self.tab)
+            return
+        text = rs["name"] + "\n\n" + "\n".join(notes)
+        text += "\n\nCreate an editable draft? Stock payouts remain active. Scripts and AI are excluded. Nothing is installed."
+        if messagebox.askokcancel("Review imported mode", text, parent=self.tab):
+            self.data["rulesets"].append(rs)
+            self.refresh_list()
+            self.select(len(self.data["rulesets"]) - 1)
 
     def new(self):
         rid = self.free_id("ruleset")

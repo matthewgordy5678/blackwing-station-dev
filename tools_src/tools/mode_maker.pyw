@@ -305,7 +305,7 @@ class DiffDialog(tk.Toplevel):
 
 # ===================================================================================================== app
 class App:
-    def __init__(self, root):
+    def __init__(self, root, cli_args=None):
         self.root = root
         root.title(APP)
         root.geometry("1280x820")
@@ -323,6 +323,20 @@ class App:
         self.refresh_list()
         if self.data["modes"]:
             self.select(self.data["modes"][0]["id"])
+        if cli_args is not None:
+            want_mode = getattr(cli_args, "mode", None)
+            cli_map = getattr(cli_args, "map_id", None)
+            cli_game = getattr(cli_args, "game", None)
+            if want_mode:
+                wl = want_mode.strip().lower()
+                hit = next((m["id"] for m in self.data["modes"] if str(m.get("id", "")).lower() == wl or str(m.get("name", "")).lower() == wl), None)
+                if hit:
+                    self.select(hit)
+                    self.say("Selected mode '%s'%s." % (hit, " (map=%s)" % cli_map if cli_map else ""))
+                else:
+                    self.say("Unknown --mode '%s' (not found in Mode Maker)." % want_mode)
+            elif cli_map or cli_game:
+                self.say("Launcher context: map=%s game=%s" % (cli_map or "-", cli_game or "-"))
         self.runner.pump()
         threading.Thread(target=self._find_py, daemon=True).start()
         root.protocol("WM_DELETE_WINDOW", self.on_close)
@@ -485,7 +499,15 @@ class App:
         """every problem of the modes; a rule set on the Rule sets page counts, saved or not"""
         tab = getattr(self, "rs_tab", None)
         known = {r.get("id"): bool(r.get("ship")) for r in tab.data["rulesets"]} if tab else None
-        return MB.validate(self.data, self.support, known)
+        out = list(MB.validate(self.data, self.support, known))
+        try:
+            import bw_maker_cli as _MC
+            import mode_checks as _MCH
+            for msg in _MC.registry_errors():
+                out.append(_MCH.Problem("ERROR", None, msg, field="host_map_registry.json", why=msg, fix="Fix host_map_registry.json."))
+        except Exception:  # noqa: BLE001
+            pass
+        return out
 
     def fix_one(self):
         """do the first fix that needs no thinking"""
@@ -1042,9 +1064,16 @@ class App:
         self.root.destroy()
 
 
-def main():
+def main(argv=None):
+    import bw_maker_cli as _MC
+    args, _rest = _MC.parse_maker_args(argv)
+    if args.headless_export:
+        sys.exit(_MC.headless_mode_export(host_map_id=args.map_id, game=args.game, mode=args.mode))
     root = tk.Tk()
-    App(root)
+    app = App(root, cli_args=args)
+    if os.environ.pop("BW_IMPORT_MODE_DIALOG", "") == "1":
+        app.nb.select(app.rs_tab.tab)
+        root.after_idle(app.rs_tab.import_game_mode)
     if os.environ.get("BW_MODEMAKER_AUTOCLOSE"):  # tests: open, build the window, close
         root.after(int(float(os.environ["BW_MODEMAKER_AUTOCLOSE"]) * 1000), root.destroy)
     root.mainloop()
