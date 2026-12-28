@@ -1,0 +1,66 @@
+{
+  "schema": "blackwing.visual_capture/2",
+  "run_id": "",
+  "asset_or_map": "",
+  "source": {
+    "build_sha256": "",
+    "asset_sha256": "",
+    "profile_sha256": "",
+    "screenshot": "reference.png",
+    "screenshot_sha256": "",
+    "capture_timestamp_utc": "",
+    "capture": {
+      "renderer": "",
+      "resolution": [null, null],
+      "window_mode": "",
+      "graphics_preset": "",
+      "upscaler": "",
+      "anti_aliasing": "",
+      "post_processing": "",
+      "color_profile": "",
+      "camera_position": [null, null, null],
+      "camera_rotation_degrees": [null, null, null],
+      "vertical_fov_degrees": null,
+      "stance": "",
+      "route_marker": "",
+      "lod_distance_or_state": "",
+      "lighting_state": "",
+      "exposure": "",
+      "fog_state": "",
+      "effect_seed_or_state": ""
+    }
+  },
+  "candidate": {
+    "build_sha256": "",
+    "asset_sha256": "",
+    "profile_sha256": "",
+    "screenshot": "candidate.png",
+    "screenshot_sha256": "",
+    "capture_timestamp_utc": "",
+    "capture": {
+      "renderer": "",
+      "resolution": [null, null],
+      "window_mode": "",
+      "graphics_preset": "",
+      "upscaler": "",
+      "anti_aliasing": "",
+      "post_processing": "",
+      "color_profile": "",
+      "camera_position": [null, null, null],
+      "camera_rotation_degrees": [null, null, null],
+      "vertical_fov_degrees": null,
+      "stance": "",
+      "route_marker": "",
+      "lod_distance_or_state": "",
+      "lighting_state": "",
+      "exposure": "",
+      "fog_state": "",
+      "effect_seed_or_state": ""
+    }
+  },
+  "comparison": {
+    "tool": "bw_visual_fidelity.py",
+    "reviewer": "",
+    "observations": ""
+  }
+}

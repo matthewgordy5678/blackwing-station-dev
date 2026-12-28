@@ -95,7 +95,8 @@ WORKSPACE_GROUPS = [
         "id": "quality", "title": "Testing, Recovery & Release",
         "description": "Run the existing checks, inspect logs, preserve backups, review project history, and prepare releases.",
         "categories": ["test", "release"],
-        "flow": ["bo3_map_checker", "bo3_project_fixes", "test_everything", "log_doctor", "backup_manager"],
+        "ids": ["visual_fidelity"],
+        "flow": ["visual_fidelity", "bo3_map_checker", "bo3_project_fixes", "test_everything", "log_doctor", "backup_manager"],
     },
 ]
 
