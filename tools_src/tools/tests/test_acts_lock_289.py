@@ -127,14 +127,11 @@ class SubprocessRun(Base):
 
 class RunSetsHeldForChildren(Base):
     def test_run_passes_held_env(self):
-        got = {}
-
-        def call(cmd, env=None):
-            got["env"] = env
-            return 0
-        with mock.patch.object(L.subprocess, "call", call):
-            self.assertEqual(L.run(["py", "-m", "unittest"], "suite", path=self.lock, poll=0, log=lambda m: None), 0)
-        self.assertEqual(got["env"][L.HELD_ENV], self.lock)
+        seen = self.lock + ".seen"         # a real child says what it was given (run() keeps its number in the lock)
+        code = "import os, sys; open(sys.argv[1], 'w').write(os.environ[sys.argv[2]])"
+        self.assertEqual(L.run([sys.executable, "-c", code, seen, L.HELD_ENV], "suite", path=self.lock, poll=0, log=lambda m: None), 0)
+        with open(seen) as f:
+            self.assertEqual(f.read(), self.lock)
         self.assertFalse(os.path.exists(self.lock))
 
 
