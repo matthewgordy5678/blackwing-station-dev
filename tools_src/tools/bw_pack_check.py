@@ -70,8 +70,10 @@ class Fields:
 
 
 def read(path, profile=None):
-    b = open(path, "rb").read()
-    return walk(W.raw_of(b, W.parse(b), GAME + "/oo2core_8_win64.dll"), profile)
+    import bw_finish_pack
+    with open(path, "rb") as f:
+        b = f.read()
+    return walk(bw_finish_pack.unpack(b, GAME + "/oo2core_8_win64.dll"), profile)       # also files built for another loader (IWffc100)
 
 
 def walk(raw, profile=None):
