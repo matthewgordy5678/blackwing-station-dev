@@ -9,11 +9,13 @@ import os
 import sys
 import time
 import tkinter as tk
+from tkinter import ttk
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import bw_embed  # noqa: E402
+import bw_tool_catalog as catalog
 import bw_ui as U  # noqa: E402
 
 FROZEN = getattr(sys, "frozen", False)
@@ -73,6 +75,8 @@ class Host:
 
     def __init__(self, root, short, groups, line, pick="", beside=(), first=(), gold=(), all_name="All tools"):
         self.root, self.pages, self.closing, self.words = root, {}, False, ""
+        self.library = catalog.Library(tools_dir())
+        self.library_mode = tk.StringVar(root, value=catalog.FILTERS[0])
         self.short, self.groups, self.line, self.beside, self.gold, self.all_name = short, groups, line, set(beside), set(gold), all_name
         self.app = "Blackwing " + short
         self.tools = {t[0]: t for _g, _n, ts in groups for t in ts}
@@ -107,37 +111,108 @@ class Host:
 
     # ---- the first page
     def home(self, parent):
-        self.rack = U.Rack(parent, self.all_name if len(self.fixed) > 1 else self.short, self.line,
+        note = self.line
+        if self.tools:
+            note = "%d tools%s" % (len(self.tools), ("  •  " + self.line) if self.line else "")
+        self.rack = U.Rack(parent, self.all_name if len(self.fixed) > 1 else self.short, note,
                            self.click, right=self.search, tile=236, tile_h=226)
         self.fill()
         return self.rack
 
     def search(self, parent):
-        self.find = U.Search(parent, "Search a tool ...", self.typed, width=24)
-        return self.find
+        wrap = tk.Frame(parent, bg=U.BG)
+        self.find = U.Search(wrap, "Search tools", self.typed, width=16)
+        self.find.pack(side="left")
+        view = ttk.Combobox(wrap, state="readonly", width=10, textvariable=self.library_mode, values=catalog.FILTERS[:3])
+        view.pack(side="left", padx=(6, 0))
+        view.bind("<<ComboboxSelected>>", lambda e: self.refresh_library())
+        self.find.e.bind("<Return>", self.open_match)
+        U.Button(wrap, text="External Tools", kind="soft", padx=10, pady=4, font=("Segoe UI", 9),
+                 command=self.show_external_tools).pack(side="left", padx=(8, 0))
+        U.Button(wrap, text="Disk Space", kind="soft", padx=10, pady=4, font=("Segoe UI", 9),
+                 command=self.show_disk_space).pack(side="left", padx=(6, 0))
+        return wrap
+
+    def show_external_tools(self):
+        try:
+            import bw_external_tools as ext
+            text = ext.format_report(ext.scan())
+        except Exception as exc:  # noqa: BLE001
+            return U.dialog(self.root, self.app + " - External Tools", "Could not run external helper check:\n%s" % exc, icon="warning")
+        res = U.dialog(self.root, self.app + " - External Tools", text,
+                       buttons=(("copy", "Copy report", "soft"), ("ok", "OK", "primary")), icon="info", width=620)
+        if res == "copy":
+            try:
+                self.root.clipboard_clear()
+                self.root.clipboard_append(text)
+                self.shell.console.say("External Tools report copied.", "good")
+            except tk.TclError:
+                pass
+
+    def show_disk_space(self):
+        try:
+            import bw_disk_inspector as di
+            text = di.format_report(di.scan(quick=True))
+        except Exception as exc:  # noqa: BLE001
+            return U.dialog(self.root, self.app + " - Disk Space", "Could not run disk space check:\n%s" % exc, icon="warning")
+        res = U.dialog(self.root, self.app + " - Disk Space", text + "\n\nTip: for full scratch breakdown, run: py -3.12 -B tools/bw_disk_inspector.py --breakdown",
+                       buttons=(("copy", "Copy report", "soft"), ("ok", "OK", "primary")), icon="info", width=660)
+        if res == "copy":
+            try:
+                self.root.clipboard_clear()
+                self.root.clipboard_append(text)
+                self.shell.console.say("Disk Space report copied.", "good")
+            except tk.TclError:
+                pass
 
     def typed(self, text):
         self.words = text.lower()
         self.fill()
+        self.rack.cv.yview_moveto(0)
+
+    def refresh_library(self):
+        self.library.reload()
+        self.typed(self.find.get())
+
+    def open_match(self, event):
+        self.typed(self.find.get())
+        if catalog.words(self.words) and len(self.visible_keys) == 1:
+            self.open(self.visible_keys[0])
+        return "break"
 
     def fill(self):
         there, secs = tools_dir(), []
-        for head, note, tools in self.groups:
+        self.visible_keys = []
+        for head, note, tools in self.library.select(self.groups, self.words, self.library_mode.get()):
             cards = []
             for key, name, line, code, more in tools:
-                if self.words and not all(w in ("%s %s %s %s" % (name, line, more, head)).lower() for w in self.words.split()):
-                    continue
+                self.visible_keys.append(key)
                 here, on = os.path.isfile(os.path.join(there, key + ".pyw")), key in self.pages
                 cards.append({"key": key, "name": name, "sub": line, "lit": on, "image": sign(self.root, code, on),
                               "pill": ("Open", "good") if on else None if here else ("Not here", "dim"),
                               "buttons": [{"id": "open", "text": "Go to it" if on else "Open", "kind": "soft" if on else "primary" if key in self.gold else "neutral",
-                                           "on": here, "tip": line}]})
+                                           "on": on or here, "tip": line},
+                                          {"id": "pin", "text": "Unpin" if key in self.library.pins else "Pin", "kind": "neutral"}]})
             if cards:
                 secs.append({"title": head, "note": note, "cards": cards})
-        self.rack.set_sections(secs, "No tool here has this in its name.")
+        self.rack.set_sections(secs, "No matches. Try All tools or clear the search.")
 
     def click(self, key, _button):
+        if _button == "pin":
+            try:
+                self.library.toggle(key)
+                self.fill()
+            except OSError as exc:
+                self.shell.console.say("Could not save pin - %s" % exc, "warn")
+            return
         self.open(key)
+
+    def ready(self, key):
+        try:
+            self.library.opened(key)
+        except OSError as exc:
+            self.shell.console.say("Could not save recent tool - %s" % exc, "warn")
+        self.shell.console.say("%s is ready." % self.tools[key][1], "good")
 
     # ---- the tools
     def open(self, key):
@@ -145,21 +220,26 @@ class Host:
             return self.shell.show("t:" + key)
         path = os.path.join(tools_dir(), key + ".pyw")
         name = self.tools[key][1]
-        if not os.path.isfile(path):
-            return self.shell.console.say("%s is not in the tools folder." % name, "bad")
+        error = catalog.problem(tools_dir(), key)
+        if error:
+            return self.shell.console.say("%s - %s" % (name, error), "bad")
         try:
             argv = python() + [path]
         except Exception as e:  # noqa: BLE001 - no Python on this PC: said by map_port
             return U.dialog(self.root, self.app, str(e), icon="error")
         if key in self.beside:
-            bw_embed.beside(argv, os.path.dirname(path))
+            try:
+                bw_embed.beside(argv, os.path.dirname(path))
+            except OSError as exc:
+                return self.shell.console.say("%s - %s" % (name, exc), "bad")
+            self.ready(key)
             return self.shell.console.say("%s opens beside this window." % name, "info")
 
         def build(parent):
             p = bw_embed.Page(parent, argv, os.path.dirname(path), name)
             p.on_end = lambda _t: self.gone(key)
             p.on_stay = lambda: self.stays(key)
-            p.on_ready = lambda: self.shell.console.say("%s is ready." % name, "good")
+            p.on_ready = lambda: self.ready(key)
             self.pages[key] = p
             p.pack(fill="both", expand=True)
             self.root.after(30, p.start)
@@ -178,6 +258,9 @@ class Host:
 
     def shown(self, key):
         """the page's own actions at the foot of the side bar"""
+        if key == "home" and hasattr(self, "rack"):
+            self.library.reload()
+            self.fill()
         bar = self.shell.bar
         bar.actions = [("Close this tool", self.shut)] if key and key.startswith("t:") else []
         bar.draw()

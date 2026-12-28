@@ -41,6 +41,7 @@ GROUPS = [
     ("Operators", "who you play, in the lobby and in the match", [
         ("character_maker", "Character Maker", "Names, eras, portraits, perks and outfits", 0xE77B, "hero operator skin body"),
         ("voice_maker", "Voice Maker", "Voice lines for every operator", 0xE720, "sound speak"),
+        ("movement_tool", "Movement", "Transfer animation clips or match a whole cast with All enemies", 0xE805, "animation walk run anim enemy friendly copy paste bvh fbx"),
         ("cross_porter", "Cross-Game Porter", "Characters and guns from one COD to another", 0xE895, "weapon port waw"),
         ("bw_universal_port", "Universal Port", "A character, gun or map of any game into one BO7 folder", 0xE898,
          "unreal unity source blender lego gltf fbx obj cast greyhound"),

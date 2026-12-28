@@ -38,7 +38,8 @@ GROUPS = [
         ("model_viewer", "Model Viewer", "Look at a converted model from all sides", 0xE7B3, "3d mesh"),
     ]),
     ("Bring a map over", "from Black Ops III and other games into BO7", [
-        ("bw_one_click", "One-Click Map", "Pick a BO3 map, press one button", 0xE8B0, "port install convert undo"),
+        ("bw_take_all", "Take Everything", "Copies maps, guns, characters and sounds out of your games", 0xE896, "extract export all"),
+        ("bw_one_click", "One-Click Map", "Convert maps, check props and upgrade lighting, textures and color", 0xE8B0, "port install convert undo"),
         ("map_copier", "Map Copier", "Add a map from your BO3, share with a friend", 0xE8C8, "friend share custom"),
         ("bw_universal_port", "Universal Port", "A map, gun or character of any game into one BO7 folder", 0xE898,
          "unreal unity source blender gltf fbx obj ghosts extinction husky greyhound"),
@@ -53,10 +54,13 @@ GROUPS = [
         ("bo3_map_checker", "BO3 Map Checker", "Reads a BO3 project and lists its faults", 0xE721, "errors gdt zone"),
         ("map_budget", "Map Budget", "How much still fits into the game", 0xE9D9, "limit script entities"),
         ("bw_visual_fidelity", "Side by Side", "Compare pictures of BO3 and BO7", 0xE7C5, "visual screenshot"),
+        ("match_report", "Match Report", "After a match: video frames and what failed", 0xE9D9, "video evidence report"),
         ("bw_fidelity_report", "Fidelity Report", "How close each map is to the real one", 0xE9F9, "report"),
     ]),
     ("Play it", "", [
-        ("map_pick", "Pick a Map", "Which imported map the lobby starts", 0xE768, "lobby choose"),
+        ("bw_put_into_bo7", "Put Into BO7", "Install or undo finished map updates", 0xE898, "install undo update"),
+        ("bw_map_picker", "Map Picker", "Choose which imported map the lobby starts", 0xE768, "lobby choose pick"),
+        ("map_pick", "Quick Map Pick", "Quick lobby picker (legacy companion to Map Picker)", 0xE768, "lobby choose legacy"),
         ("map_test_tools", "Map Tests", "Test a map in BO7 and read the result", 0xE9A1, "test run nav"),
     ]),
     ("Workshop", "single steps and test pieces, for experts", [
