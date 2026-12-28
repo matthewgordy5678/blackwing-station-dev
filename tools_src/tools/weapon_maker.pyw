@@ -35,7 +35,7 @@ import sys
 import threading
 import time
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE) if HERE not in sys.path else None
@@ -793,6 +793,32 @@ class App:
         self.root.option_add("*TCombobox*Listbox.background", PANEL)
         self.root.option_add("*TCombobox*Listbox.foreground", FG)
 
+    def gun_file(self, p=None):
+        """a finished BO7 gun somebody sent (.ff) -> a pack our loader takes, as files; bw_finish_pack.py checks every part"""
+        p = p or filedialog.askopenfilename(parent=self.root, title="A real gun as a BO7 file", filetypes=[("BO7 file", "*.ff")])
+        if not p:
+            return
+        if self.runner.busy:
+            messagebox.showinfo(APP, "Please wait - something is still running.")
+            return
+        name = ("bw_gun_" + re.sub(r"[^a-z0-9]+", "_", os.path.splitext(os.path.basename(p))[0].lower()).strip("_"))[:40]
+        home = os.path.join(os.path.dirname(HERE), "exports", "real_guns")
+        out, n = os.path.join(home, name), 2
+        while os.path.exists(out):
+            out, n = os.path.join(home, "%s_%d" % (name[:37], n)), n + 1
+        os.makedirs(home, exist_ok=True)
+        py = find_py312()
+        if not py:
+            self.say("Python 3.12 is needed for this.")
+            return
+        self.say("Reading " + os.path.basename(p))
+
+        def done(code, lines):
+            stop = next((x[6:] for x in lines if x.startswith("STOP: ")), "")
+            told = [x for x in lines if "parts, guns:" in x]
+            self.say("The gun is ready as a pack: %s. It is in %s. Not in the game, never played." % (told[-1], out) if code == 0 and told else "This file was not taken: " + (stop or (lines[-1] if lines else "no answer")))
+        self.runner.start((py if isinstance(py, list) else [py]) + ["-B", os.path.join(HERE, "bw_real_gun.py"), "finish", p, out], None, done)
+
     def build_ui(self):
         r = self.parent
         bar = ttk.Frame(r)
@@ -830,6 +856,7 @@ class App:
         if self.open_armory:
             ttk.Button(note, text="Open the Armory", command=self.open_armory).pack(side="left", padx=(10, 0))
         ttk.Button(note, text="Export for the sheet", command=self.export).pack(side="right")
+        ttk.Button(note, text="Add a real gun file (.ff)", command=self.gun_file).pack(side="right", padx=(0, 10))
         self.status = ttk.Label(r, text="", style="Dim.TLabel")
         self.status.pack(fill="x", padx=12)
 

@@ -126,6 +126,12 @@ do
   local RAR = { [0] = 0xFFFFFF, [1] = 0x7CE36B, [2] = 0x4AA8FF, [3] = 0xB36BFF, [4] = 0xFFD27A, [5] = 0xFF7A3D }
   local S = { label = nil, host = nil, text = nil, rgb = nil, gsc = nil, dbg = nil }
 
+  local function bwCovered()             -- 12-25: pause menu, scoreboard or our own pages are open (the menu knows it)
+    local m = rawget(_G, "BLACKWING_MENU")
+    if type(m) ~= "table" or type(m.uiCovered) ~= "function" then return false end
+    local ok, v = pcall(m.uiCovered)
+    return ok and v == true
+  end
   local function removeLabel()
     if S.label then pcall(function() S.label:closeTree() end) end
     S.label, S.text, S.rgb = nil, nil, nil
@@ -177,7 +183,7 @@ do
     local rgb = RAR[tonumber(getDvar("bw_sw_weapon_rar", "0")) or 0] or 0xFFFFFF
     local tier = getDvar("bw_sw_gg_tier", "OFF")
     if getDvar("bw_sw_gauntlet", "0") == "1" and tier ~= "OFF" and tier ~= "" then name = "GAUNTLET " .. tier; rgb = 0xFFD27A end
-    if inMatch() and name ~= "" then
+    if inMatch() and name ~= "" and not bwCovered() then
       showLabel(root, name, rgb)
     else
       removeLabel()

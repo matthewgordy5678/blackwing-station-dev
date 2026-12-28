@@ -2,6 +2,8 @@
 
   py -3.12 -B bw_real_gun.py make guns.json <new folder>     mod folder: mod.json, scripts/, scripts/compiled/
   py -3.12 -B bw_real_gun.py check guns.json                 only looks at the list
+  py -3.12 -B bw_real_gun.py finish <gun file.ff> <new folder>   a gun file somebody built for another loader -> a pack ours takes (bw_finish_pack.py)
+  py -3.12 -B bw_real_gun.py guns [word ...]                 the real guns BO7 carries itself, also those of MWII, MWIII and BO6
 
 guns.json: {"mod": "bw_real_guns", "title": "...", "box_percent": 20, "guns": [
   {"weapon": "sat_ar_x_mp", "base": "sat_zm_ar_x", "pack": "sat_zm_ar_x_pack", "pack_top": "sat_zm_ar_x_pack2" or null,
@@ -415,6 +417,10 @@ def make(d, folder, compiler=None):
 
 
 def main(a=None):
+    a = list(sys.argv[1:] if a is None else a)
+    if a[:1] in (['finish'], ['guns']):
+        import bw_finish_pack
+        return bw_finish_pack.main(['make' if a[0] == 'finish' else 'guns'] + a[1:])
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('what', choices=('make', 'check')); p.add_argument('list'); p.add_argument('folder', nargs='?')
     a = p.parse_args(a)
