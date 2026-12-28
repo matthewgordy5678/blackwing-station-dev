@@ -68,6 +68,9 @@ PERKS = {'specialty_quickrevive': ('Quick Revive', 500), 'specialty_armorvest': 
          'specialty_deadshot': ('Deadshot', 1500), 'specialty_widowswine': ('Widows Wine', 4000), 'specialty_electriccherry': ('Electric Cherry', 2000),
          'specialty_phdflopper': ('PhD Flopper', 2000)}
 
+# from the yaw of a thing to the side it looks to, measured on 13 maps; the same in World at War and Black Ops 1. The converter's own soda machines (bw_) look to their yaw
+LOOKS = {'perk': 270, 'pap': 270, 'gum': 270, 'wunderfizz': 270, 'box': 90}
+
 
 VERSION = '1'
 GLOW = .008                                                                  # 1 = far too bright; see custom_ff_core.glow_strength
@@ -102,6 +105,10 @@ def start_order(sp):
 
 def read(name, ents):
     """what the BO3 map itself says about its places -> recipe (BO3 units)"""
+    from bw_port import cod_form
+    older = not any(e.get('targetname') == 'zm_perk_machine' for e in ents)
+    ents = [*ents, *cod_form.things(ents)]                                    # 12-27: machines, power and windows of the older games, in the words of BO3
+    old = lambda e: {'drawn': True} if e.get('bw_drawn') else {}              # the machine itself is a part of the scene
     by = collections.defaultdict(list)
     for e in ents:
         by[e.get('targetname', '')].append(e)
@@ -156,18 +163,22 @@ def read(name, ents):
             continue
         if t == 'zm_perk_machine' and e.get('script_noteworthy') in PERKS:
             n, cost = PERKS[e['script_noteworthy']]
-            prop('perk', e, what=n, bo3=e['script_noteworthy'], cost=cost, model=e.get('model', ''))
+            prop('perk', e, what=n, bo3=e['script_noteworthy'], cost=cost, model=e.get('model', ''), **old(e))
         elif t == 'weapon_upgrade' and e.get('zombie_weapon_upgrade'):
             g = next((q for q in by.get(e.get('target', '-'), []) if q.get('model') and 'origin' in q), None)       # BO3 itself says which gun hangs where
+            if older and g and g.get('angles') and 'angles' not in e:
+                e = {**e, 'angles': g['angles']}                               # the older games write it only at the gun
             prop('wallbuy', e, what=e['zombie_weapon_upgrade'], **({'gun': g['model'], 'gun_at': vec(g['origin']), 'gun_angles': vec(g.get('angles', '0 0 0'))} if g else {}))
         elif t == 'treasure_chest_use':
             z = drawn(e, 'magicbox')                                          # 12-22: some maps have a box of their own (Station: custom_crate_sw)
+            lid = next((q['angles'] for q in by.get(e.get('target', '-'), []) if 'treasure_box' in q.get('model', '') and q.get('angles')), None)
+            e = {**e, 'angles': lid} if lid else e                            # the older games: the use point does not say which way it looks, the box it aims at does
             m = (z or {}).get('zbarrierboardmodel1', '')                      # stock maps name helpers here (p6_anim_zm_magic_box_fake), so only a custom_ model counts
             prop('box', e, name=e.get('script_noteworthy', ''), **({'model': m} if m.startswith('custom_') else {}))
         elif t == 'zm_pack_a_punch' or 'packapunch' in c:
-            prop('pap', e)
+            prop('pap', e, **old(e))
         elif 'wallbarrier' in c or 'woodbarrier' in c or 'barrier' in c and 'window' in c:
-            prop('window', e)
+            prop('window', e, **old(e), **({'brushes': e['bw_boards'].split()} if e.get('bw_boards') else {}))
         elif t == 'bgb_machine_use':                                         # 12-22: the machine you see is the zbarrier; in the owner's own maps the use point hangs 16 above the floor, turned
             z = drawn(e, 'bgb_machine')
             prop('gum', {**e, 'origin': z['origin'], 'angles': z.get('angles', '0 0 0')} if z else e)
@@ -184,9 +195,10 @@ def read(name, ents):
 
 
 def fence(fl, fu, lo, r):
-    """the windows: zombies come through, players do not. A wall as wide as the opening"""
-    n = np.array(fl.shape)
-    for p in r['props']:
+    """the windows: zombies come through, players do not. A wall as wide as the opening.
+    -> {(i, j): [its floor boxes before, its full ones, {number of the window: (from, to)}]} for over_windows()"""
+    n, was = np.array(fl.shape), {}
+    for w, p in enumerate(r['props']):
         if p['kind'] != 'window':
             continue
         a = np.radians(p['yaw'])
@@ -196,8 +208,96 @@ def fence(fl, fu, lo, r):
                 i, j = int((x - lo[0]) // S.CELL), int((y - lo[1]) // S.CELL)
                 k0, k1 = int((p['pos'][2] - 40 - lo[2]) // S.VZ), int((p['pos'][2] + 130 - lo[2]) // S.VZ)
                 if 0 <= i < n[0] and 0 <= j < n[1]:
+                    if isinstance(fl, np.ndarray):                    # mp_to_zm's Written only takes writes, it has nothing to remember
+                        was.setdefault((i, j), [fl[i, j].copy(), fu[i, j].copy(), {}])[2][w] = max(0, k0), k1
                     fl[i, j, max(0, k0):k1] = False
                     fu[i, j, max(0, k0):k1] = True
+    return was
+
+
+def over_windows(fl, fu, lo, r, was, log=say):
+    """The wall in a window goes 130 over it. On The Giant that shut the only door to Double Tap, which lies one floor over a window (12-27). Where one can stand over a window,
+    in the line of its wall, the wall ends there; not when that leads out of the house: to the outer side of a window or to the edge of the map (Nacht der Untoten).
+    was = what fence() gave back. -> how many windows"""
+    cut = {}
+    for at, (a, b, spans) in was.items():
+        free = S.stand(a, b)
+        for w, (k0, k1) in spans.items():
+            up = np.flatnonzero(free[k0 + 13:k1])                             # from 64 over the window
+            if len(up):
+                cut.setdefault(w, {})[at] = k0 + 13 + int(up[0])
+    if not cut:
+        return 0
+    free, start, seen = S.stand(fl, fu), None, set()
+    for p in r.get('starts') or [r['start']]:                                 # the same places as Solid looks at
+        for dz in (0, -32, -64, -96, -128, 32):
+            try:
+                q = S.flood(free, lo, [p[0], p[1], p[2] + dz])
+            except SystemExit:
+                continue
+            if len(q) > 2 * len(seen):
+                start, seen = [p[0], p[1], p[2] + dz], q
+            break
+    if start is None:
+        return 0
+    outer = {}
+    for p in r['props']:
+        if p['kind'] == 'window':
+            c, s = np.cos(np.radians(p['yaw'])), np.sin(np.radians(p['yaw']))
+            for d in (40, 64, 88):
+                for e in (-24, 0, 24):
+                    at = int((p['pos'][0] - c * d - s * e - lo[0]) // S.CELL), int((p['pos'][1] - s * d + c * e - lo[1]) // S.CELL)
+                    outer.setdefault(at, []).append((p['pos'][2] - lo[2]) / S.VZ)
+    out = lambda q: any(i in (0, fl.shape[0] - 1) or j in (0, fl.shape[1] - 1) or any(abs(k - z) < 9 for z in outer.get((i, j), ())) for i, j, k in q)
+
+    def column(at, up):
+        a, b, spans = was[at]
+        a, b = a.copy(), b.copy()
+        for w, (k0, k1) in spans.items():
+            k1 = cut[w].get(at, k1) if w in up else k1
+            a[k0:k1], b[k0:k1] = False, True
+        return a, b
+
+    def put(which, up):
+        for at in {at for w in which for at in cut[w]}:
+            free[at] = S.stand(*column(at, up))
+    good, nothing = set(), set()
+    for w in [*sorted(cut), None]:
+        some = {w} if w is not None else nothing                              # None: those that open nothing alone, all of them at once
+        put(some, good | some)
+        q = S.flood(free, lo, start) if some else seen
+        if q - seen and not out(q - seen):
+            good, seen = good | some, q
+        else:
+            if q == seen and w is not None:
+                nothing.add(w)
+            put(some, good)
+    for at in {at for w in good for at in cut[w]}:
+        fl[at], fu[at] = column(at, good)
+    if good:
+        log('the wall in a window ends under the floor above it:', len(good), 'windows')
+    return len(good)
+
+
+# ways that are open in BO3 but too narrow or too crooked for boxes of 32 units: from, to (x, y), floor z, half width. Measured in the shapes of the map
+WAYS = {'zm_sumpf': [((11575, 3253), (11690, 3368), -656, 30)]}               # Doctor's Quarters: the 55 wide doorway to the back room, which stands at 45 degrees
+
+
+def open_ways(fl, fu, lo, m, ways=None):
+    """the boxes along such a way: floor below, nothing solid up to the head. -> how many columns"""
+    n = 0
+    for (x0, y0), (x1, y1), z, half in WAYS.get(m, []) if ways is None else ways:
+        d, k = np.array([x1 - x0, y1 - y0], float), int((z - lo[2]) // S.VZ)
+        for i in range(fl.shape[0]):
+            for j in range(fl.shape[1]):
+                p = np.array([lo[0] + (i + .5) * S.CELL - x0, lo[1] + (j + .5) * S.CELL - y0])
+                t = p @ d / (d @ d)
+                if 0 <= t <= 1 and np.hypot(*(p - t * d)) <= half:
+                    fl[i, j, k + 1:k + 10] = False
+                    fu[i, j, k + 1:k + 10] = False
+                    fl[i, j, k] = fu[i, j, k] = True
+                    n += 1
+    return n
 
 
 class Solid:
@@ -277,6 +377,29 @@ class Solid:
                     n += any(abs(self.z(k) - z) < 60 for k in self.col.get(c, ()))
             s.append((n, yaw))
         return max(s)[1]
+
+    def room(self, p, yaw, z):
+        """how many of nine places before this side of a thing can be walked on"""
+        dx, dy = np.cos(np.radians(yaw)), np.sin(np.radians(yaw))
+        at = [self.cell(p['pos'][0] + dx * d - dy * e, p['pos'][1] + dy * d + dx * e) for d in (32, 56, 80) for e in (-24, 0, 24)]
+        return sum(any(abs(self.z(k) - z) < 60 for k in self.col.get(c, ())) for c in at)
+
+    def hang(self, props):
+        """90 or -90: on which side of the guns on the walls the buyer stands, from their yaw. One rule for a whole map (Black Ops 1 and 3: 90, World at War: -90); the floor tells which"""
+        q = [p for p in props if p['kind'] == 'wallbuy' and p.get('floor') is not None]
+        return 90 if sum(self.room(p, p['yaw'] + 90, p['floor']) - self.room(p, p['yaw'] - 90, p['floor']) for p in q) >= 0 else -90
+
+    def front(self, p, z, hang=90):
+        """the side a thing looks to: its own yaw says it. Before 12-27 it was the side with the most floor: wrong for 20 of 112 machines and boxes. Guns on the walls are
+        looked at from both sides, some lists give them no yaw"""
+        if p['kind'] == 'wallbuy':
+            yaw = p['yaw'] + hang
+            a, b = self.room(p, yaw, z), self.room(p, yaw + 180, z)
+            if max(a, b) > 3:
+                return int(round(yaw if a else yaw + 180)) % 360
+        elif p['kind'] in LOOKS:
+            return int(round(p['yaw'] + (0 if str(p.get('model') or '').startswith('bw_') else LOOKS[p['kind']]))) % 360
+        return self.free_yaw(p['pos'][0], p['pos'][1], z)
 
     def opening(self, x, y, z):
         """how wide the way is at a door -> (along 'x' or 'y', middle x, y, width, floor z)"""
@@ -534,8 +657,8 @@ def step_read(o):
 
 
 def moving(r):
-    """the brushes of the doors: BO3 takes them away, so they are no part of the standing map"""
-    return tuple('brushmodel_%s/' % b[1:] for d in r['doors'] for b in d['brushes'])
+    """the brushes of the doors: BO3 takes them away, so they are no part of the standing map. The same for the old boards of a window: BO3's boards come there"""
+    return tuple('brushmodel_%s/' % b[1:] for d in (*r['doors'], *(r.get('props') or ())) for b in d.get('brushes') or ())
 
 
 def grid(o, r):
@@ -824,7 +947,10 @@ def step_solid(o):
     r = load(o)
     fl, fu = grid(o, r)
     room_mask(fl, fu, r)
-    fence(fl, fu, r['box'][:3], r)
+    over_windows(fl, fu, r['box'][:3], r, fence(fl, fu, r['box'][:3], r))
+    k = open_ways(fl, fu, r['box'][:3], o.map)
+    if k:
+        say('narrow ways opened by hand:', k, 'boxes wide open')
     s = Solid(fl, fu, r['box'][:3], r)
     marks = [('start', *r['start'][:2])]
     for d in r['doors']:
@@ -835,9 +961,11 @@ def step_solid(o):
     for p in r['props']:
         z = s.floor(*p['pos'], reach=4, up=130)
         p['floor'] = None if z is None else round(float(z), 1)
-        if z is not None:
-            p['front'] = s.free_yaw(p['pos'][0], p['pos'][1], z)
         marks.append((p.get('what') or p['kind'], *p['pos'][:2]))
+    hang = s.hang(r['props'])
+    for p in r['props']:
+        if p['floor'] is not None:
+            p['front'] = s.front(p, p['floor'], hang)
     if r['power']:
         z = switch_floor(s, r['power']['pos'])
         r['power'].update(floor=None if z is None else float(z), front=s.free_yaw(*r['power']['pos'][:2], z or 0))
@@ -875,6 +1003,12 @@ def step_solid(o):
     say('floor cells', len(c), 'box', r['floor_box'])
 
 
+def zones_for(n):
+    """how many zones the rooms get when nobody said it: 4 for up to 4 million triangles, one more for each million, at most 7 (what fits beside the guns).
+    Shi No Numa has 7.4 million and lost two thirds of its small things in 4 zones"""
+    return int(min(7, max(4, round(n / 1e6))))
+
+
 def pieces(o, r):
     """any size of map: the rooms as fine as the zones allow, the country around them coarse"""
     import bo3_map_room_to_ff as R
@@ -887,9 +1021,12 @@ def pieces(o, r):
         c, n = W.triangles(mp, skip, d)
         i = ((c >= A) & (c < B)).all(1)
         say('detail %d inch: %d triangles in and beside the rooms, %d around' % (d, n[i].sum(), n[~i].sum()))
-        if n[i].sum() <= o.zones * o.tris * 1.3:
+        many_ = o.zones or zones_for(n[i].sum())
+        if n[i].sum() <= many_ * o.tris * 1.3:
             break
+    by_itself, o.zones = not o.zones, many_
     parts = W.split(c[i], n[i], max(o.tris * 1.4, n[i].sum() / o.zones * 1.25), 8192)
+    most = min(o.tris, int(2.75e6 / len(parts))) if by_itself and len(parts) > 6 else o.tris       # more small pieces, but no more model points than BO7 takes beside the guns
     empty = 0
     for cc, nn in parts:
         if int(nn.sum()) <= 0:
@@ -898,7 +1035,7 @@ def pieces(o, r):
             empty += 1
             continue
         q = cc.min(0), cc.max(0) + 1
-        out.append({'box': [int(v) for v in (*(q[0] * W.CELL), *(q[1] * W.CELL))], 'tris': min(o.tris, int(nn.sum() * 1.02)), 'detail': int(d), 'in_map': int(nn.sum()), 'ring': 0})
+        out.append({'box': [int(v) for v in (*(q[0] * W.CELL), *(q[1] * W.CELL))], 'tris': min(most, int(nn.sum() * 1.02)), 'detail': int(d), 'in_map': int(nn.sum()), 'ring': 0})
     if empty:
         say('%d piece(s) carried no triangle and were skipped' % empty)
     if r.get('rooms'):                                                        # the ways out are standing walls: nobody sees the other rooms
@@ -910,7 +1047,15 @@ def pieces(o, r):
         if n[m].sum() > 300:
             q = c[m].min(0), c[m].max(0) + 1
             out.append({'box': [int(v) for v in (*(q[0] * W.CELL), *(q[1] * W.CELL))], 'tris': int(min(o.tris * .45, n[m].sum())), 'detail': 8, 'in_map': int(n[m].sum()), 'ring': 1})
-    return out
+    return out + plants(o, r)
+
+
+def plants(o, r):
+    """12-26: leaves, reeds and moss as solid shapes, a piece of its own with its own small model file (only maps bw_map_plants.py has a plan for)"""
+    import bw_map_plants as G
+    f = r['floor_box']
+    d = G.make(o.map, glb_of(o.map), folder(o, 'plants'), (f[0] - 1200, f[1] - 1200, f[3] + 1200, f[4] + 1200), log=say)
+    return [{'box': d['box'], 'tris': d['tris'] + 1000, 'detail': 0, 'in_map': d['tris'], 'ring': 1, 'plants': True, 'glb': d['glb']}] if d else []
 
 
 def center(r):
@@ -929,8 +1074,21 @@ def glow_arg(t):
     return tuple(v)
 
 
+def many_models():
+    """many models in one linker turn (bw_batch_models.py), the same mod.ff in about half the time. BW_MODEL_BATCH=0 = one after the other as before.
+    Only the linker step as custom_ff_core has it is changed: bo3_zone_merge.catch() holds that step back with one of its own, and that one stays"""
+    import custom_ff_core as C
+    if os.environ.get('BW_MODEL_BATCH', '1') == '0' or getattr(sys, 'frozen', False) or getattr(C.linker_build, '__module__', '') != C.__name__:
+        return
+    import bw_fast_models, bw_batch_models
+    bw_fast_models.on()
+    bw_batch_models.on()
+    bw_batch_models.TOGETHER = linkers()
+
+
 def shine(o):
     import custom_ff_core as C
+    many_models()
     C.MATERIAL_PATCH = C.glow_strength(o.glow)
 
 
@@ -948,17 +1106,127 @@ def light_level(o, r):
     return round(min(4.0, .9 / max(p80, 1e-3)), 3), p80
 
 
+def linkers():
+    """how many bo7-linker.exe of ONE build may run at once: two (owner's yes, 12-27), BW_MAP_LINKERS=1 = one as before. Other builds still wait for the acts lock,
+    and a build that does not hold that lock gets one after the other from it anyway"""
+    import bw_acts_lock
+    return 2 if os.environ.get('BW_MAP_LINKERS', '2') == '2' and bw_acts_lock._held() and (os.cpu_count() or 1) >= 12 else 1
+
+
+LANE = None                                                                    # in a worker of ahead(): the one linker turn all workers share
+
+
+def _lane(linker, files):
+    """a worker of ahead(): it makes pieces beside the others, but only linkers() of them (one, if not told otherwise) are ever at the linker"""
+    global LANE
+    import bo3_map_room_to_ff as R
+    LANE, first = linker, R.substitute
+
+    def substitute(p):                                                        # writes shared pictures through one temporary name
+        with files:
+            return first(p)
+    R.substitute = substitute
+
+
+def one_linker():
+    """the linker step of this worker waits for its turn. A step held back by bo3_zone_merge.catch() is no linker and stays as it is"""
+    import custom_ff_core as C
+    first = C.linker_build
+    if LANE is None or getattr(first, 'in_lane', False) or getattr(first, '__module__', '') == 'bo3_zone_merge':
+        return
+    if 'bw_batch_models' in sys.modules:
+        sys.modules['bw_batch_models'].TOGETHER = 1                           # the lanes share the linkers already
+
+    def linker_build(*a, **k):
+        with LANE:
+            return first(*a, **k)
+    linker_build.in_lane = True
+    step = C.run_linker
+
+    def run_linker(*a, **k):                                                  # one lane waits while the game is open: so does the other, before its next step
+        import bw_batch_models as B
+        if B.game_open():
+            B.wait_closed()
+        return step(*a, **k)
+    C.run_linker = run_linker
+    C.linker_build = linker_build
+
+
+def ahead(n):
+    """how many of n pieces are made beside each other while one linker runs: the next piece is ready when the linker is free. 1 = one after the other as before
+    (BW_MAP_OVERLAP=0, the frozen program, a small PC, or less than 6 GB of free memory)"""
+    if n < 2 or os.environ.get('BW_MAP_OVERLAP', '1') == '0' or getattr(sys, 'frozen', False) or (os.cpu_count() or 1) < 8:
+        return 1
+    import ctypes
+    b = ctypes.create_string_buffer(64)
+    ctypes.c_uint32.from_buffer(b).value = 64
+    free = ctypes.c_uint64.from_buffer(b, 16).value / 2 ** 30 if os.name == 'nt' and ctypes.windll.kernel32.GlobalMemoryStatusEx(b) else 0
+    return min(n, linkers() + 1 if free >= 10 else 2) if free >= 6 else 1
+
+
+def beside(n, calls):
+    """calls = [(function, its arguments...)] -> their results in order. The first fault stops what has not begun and is raised as it is"""
+    import multiprocessing
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(n, initializer=_lane, initargs=(multiprocessing.Semaphore(linkers()), multiprocessing.Lock())) as ex:
+        jobs = [ex.submit(*c) for c in calls]
+        try:
+            return [j.result() for j in jobs]
+        except BaseException:
+            ex.shutdown(wait=False, cancel_futures=True)
+            raise
+
+
+def held_piece(o, r, i, p):
+    """a piece up to the linker -> what the linker would get (for step_merge)"""
+    import bo3_zone_merge as Z
+    was, got = Z.C.linker_build, []
+
+    def stop(linker, profile, zone_, side, infos, build, log=print):
+        got.append((infos, side, build))
+        raise Z.Kept()
+    stop.__module__ = 'bo3_zone_merge'
+    Z.C.linker_build = stop
+    try:
+        one_piece(o, r, i, p)
+    except Z.Kept:
+        return got[0]
+    finally:
+        Z.C.linker_build = was
+    raise RuntimeError('this builder did not come to the linker')
+
+
+def bake_of(o, r, p, only=False):
+    """how the light of one piece is made (one_piece), also to ask whether its kept light still fits"""
+    sky = r['sky']['picture']
+    bake = {'rays': 32 if not p['ring'] else 16, 'sky': (sky, 1.0) if sky else (.55, .62, .75), 'size': 96 if not p['ring'] else 220, 'colors': 28 if not p['ring'] else 14,
+            'most': 5 if not p['ring'] else 2, 'gain': o.gain, 'lift': o.lift, 'sky_gain': o.sky, 'pixels': 230e6 if not p['ring'] else 90e6, 'only': only}
+    if p.get('glb'):                                                          # the walls and lamps are in the file of the map
+        bake.update(light_glb=glb_of(o.map))
+    return bake
+
+
+def has_light(o, r, p):
+    """is there kept light for this piece, made from the sky, map and rays of now?"""
+    import bo3_map_room_to_ff as R
+    k = os.path.join(o.out, '_light', p['folder'] + '.npz')
+    if not os.path.isfile(k):
+        return False
+    lo, hi = np.array(p['box'][:3], float), np.array(p['box'][3:], float)
+    return R.kept_light(k, R.light_key(p.get('glb') or glb_of(o.map), lo, hi, bake_of(o, r, p))) is not None
+
+
 def one_piece(o, r, i, p, only=False):
     """one part of the map -> its zone (several of these run side by side)"""
     import bo3_map_room_to_ff as R
     rooms_map(R, r)
     shine(o)
-    fo, glb, sky = p['folder'], glb_of(o.map), r['sky']['picture']
+    one_linker()
+    fo, glb = p['folder'], p.get('glb') or glb_of(o.map)
     lo, hi = np.array(p['box'][:3], float), np.array(p['box'][3:], float)
     at = np.round((lo + hi) / 2)
     at[2] = center(r)[2]
-    bake = {'rays': 32 if not p['ring'] else 16, 'sky': (sky, 1.0) if sky else (.55, .62, .75), 'size': 96 if not p['ring'] else 220, 'colors': 28 if not p['ring'] else 14,
-            'most': 5 if not p['ring'] else 2, 'gain': o.gain, 'lift': o.lift, 'sky_gain': o.sky, 'pixels': 230e6 if not p['ring'] else 90e6, 'only': only}
+    bake = bake_of(o, r, p, only)
     tell = lambda *a: say('[%d]' % (i + 1), *a)
     tell('piece', i + 1, 'of', len(r['pieces']), p)
     cap = getattr(o, 'cap', 0) or (512 if not p['ring'] else 256)            # KINO-ZONE-ONE-006: --cap raises the picture size (default unchanged)
@@ -1020,7 +1288,7 @@ def step_look(o):
     save(o, r)
     todo = [(i, p) for i, p in enumerate(rows) if getattr(o, 'relight', False) or not os.path.isfile(os.path.join(o.out, p['folder'], 'place.json'))]
     if not o.gain:                                                            # 0 = measured: first the light of all pieces (kept), then one strength for all
-        dark = [(i, p) for i, p in enumerate(rows) if not p['ring'] and not os.path.isfile(os.path.join(o.out, '_light', p['folder'] + '.npz'))]
+        dark = [(i, p) for i, p in enumerate(rows) if not p['ring'] and not has_light(o, r, p)]
         say('light first:', len(dark), 'pieces')
         many(o, r, dark, True)
         o.gain, p80 = light_level(o, r)
@@ -1033,12 +1301,19 @@ def step_look(o):
 def many(o, r, todo, only=False):
     from concurrent.futures import ProcessPoolExecutor
     n = min(side_by_side(o), len(todo))
+    if n < 2 and ahead(len(todo)) > 1:
+        say(len(todo), 'pieces to make, one at the linker, the next one made ready beside it')
+        if linkers() > 1:                                                     # the biggest first, so that no linker waits for it at the end
+            todo = sorted(todo, key=lambda q: -q[1]['tris'])
+        beside(ahead(len(todo)), [(one_piece, o, r, i, p, only) for i, p in todo])
+        return
     say(len(todo), 'pieces to make,', n, 'at once')
     if n < 2:
         for i, p in todo:
             one_piece(o, r, i, p, only)
         return
-    with ProcessPoolExecutor(n) as ex:
+    import multiprocessing                                                    # --jobs: no more linkers at once than in the other way
+    with ProcessPoolExecutor(n, initializer=_lane, initargs=(multiprocessing.Semaphore(linkers()), multiprocessing.Lock())) as ex:
         jobs = [(p, ex.submit(one_piece, o, r, i, p, only)) for i, p in todo]
         bad = [(p, str(j.exception())[-300:]) for p, j in jobs if j.exception()]
     if bad:
@@ -1071,9 +1346,41 @@ def step_things(o):
     o.gain = o.gain or (r.get('build') or {}).get('gain') or light_level(o, r)[0]
     sky = r['sky']['picture']
     fo = zone(o.map) + '_things'
+    if r.pop('things', None):                                                 # an ended repeat must not count as finished
+        save(o, r)
     r['things'] = T.make(glb_of(o.map), r, fo, o.out, o.gain, o.sky, (sky, 1.0) if sky else (.55, .62, .75), log=say, lifted=o.lift)
     r['things_folder'] = fo if r['things'] else None
     save(o, r)
+
+
+SKY_BYTES = 67258020                                                           # five pictures of one size: 67,258,004 to 67,258,052 on 16 maps (12-27)
+
+
+def sky_can_wait(o, r, sky, picture):
+    """the merge links the sky again. Its own link is left out when the merge is still to come and takes the sky in for certain:
+    the other zones are there with their real size, and the plan is the same with a somewhat smaller and a somewhat bigger sky"""
+    import bo3_zone_merge as Z
+    if ahead(2) < 2 or 'merged' in r or o.again or getattr(o, 'relight', False) or not picture or not os.path.isfile(picture):
+        return False
+    sizes = {p['folder']: Z.ff(o.out, p['folder']) for p in r.get('pieces') or [] if p.get('folder')}
+    if not sizes or not all(sizes.values()) or len(sizes) != len(r['pieces']):
+        return False
+    a, b = [Z.plan({**sizes, sky: n}) for n in (SKY_BYTES - 200000, SKY_BYTES + 200000)]
+    return a == b and sky in a
+
+
+def hold_sky(o, r, sky, rad):
+    """the sky without its mod.ff: only the list of its model, which the later steps read"""
+    import bo3_zone_merge as Z, bo3_sky_dome as D
+    infos, _rows, work = Z.catch(lambda: D.build(r['sky']['picture'], sky, o.out, rad, 1.0, shown='sky', maps=(r['host'],), log=say))
+    shutil.rmtree(work, ignore_errors=True)
+    q = os.path.join(o.out, sky)
+    shutil.rmtree(q, ignore_errors=True)                                      # as write_mod() does with the folder it makes
+    os.makedirs(q)
+    with open(os.path.join(q, 'bw_models.json'), 'w', encoding='utf-8') as f:
+        json.dump({'format': 'blackwing_custom_ff_models', 'version': 1, 'zone': 'kmod_' + sky, 'mod_folder': sky,
+                   'models': [{k: m.get(k) for k in ('name', 'source', 'placement', 'radius', 'surfaces', 'verts', 'tris')} for m in infos]}, f, indent=1)
+    say('the sky is linked once, together with the pieces around the rooms (merge step)')
 
 
 def step_sky(o):
@@ -1084,10 +1391,53 @@ def step_sky(o):
     f = r['floor_box']
     rad = max(6000.0, np.hypot(f[3] - f[0], f[4] - f[1]) / 2 + o.reach * 1.5 + 400)
     if r['sky']['picture'] and (getattr(o, 'relight', False) or not os.path.isfile(os.path.join(o.out, fo, 'bw_models.json'))):
-        D.build(r['sky']['picture'], fo, o.out, rad, 1.0, shown=r['title'] + ' sky', maps=(r['host'],), log=say)
-        shutil.rmtree(os.path.join(o.out, '_work_' + fo), ignore_errors=True)
+        if sky_can_wait(o, r, fo, r['sky']['picture']):
+            hold_sky(o, r, fo, rad)
+        else:
+            D.build(r['sky']['picture'], fo, o.out, rad, 1.0, shown=r['title'] + ' sky', maps=(r['host'],), log=say)
+            shutil.rmtree(os.path.join(o.out, '_work_' + fo), ignore_errors=True)
     r['sky'].update(folder=fo, radius=float(rad))
     save(o, r)
+
+
+def pictures_key(o, r):
+    """what the card and the loading screen are made from: the recipe without what merge and pictures write, the map, its sky and the makers"""
+    import hashlib
+    t = {k: v for k, v in r.items() if k not in ('merged', 'pictures', 'pictures_early')}
+    glb, own = glb_of(o.map) or '', folder(o)
+    for p in (glb, os.path.splitext(glb)[0] + '.materials.json', os.path.splitext(glb)[0] + '.map_ents', (r.get('sky') or {}).get('picture') or '',
+              os.path.join(HERE, 'own_map_pictures.py'), os.path.join(HERE, 'bo3_map_light.py'), os.path.join(HERE, 'bo3_map_room_to_ff.py')):
+        t['file ' + p] = [os.stat(p).st_size, os.stat(p).st_mtime_ns] if os.path.isfile(p) else None
+    return hashlib.sha256(json.dumps([own, t], sort_keys=True, default=str).encode()).hexdigest()
+
+
+def pictures_of(r, to):
+    import own_map_pictures as Q
+    return Q.make(r, to)
+
+
+def early_pictures(o, r):
+    """the card and the loading screen need no linker: they are made while the merge has it. -> a function that gives what step_merge writes into the recipe"""
+    if done(o, 'pictures') or ahead(2) < 2:
+        return dict
+    from concurrent.futures import ProcessPoolExecutor
+    key, ex, to = pictures_key(o, r), ProcessPoolExecutor(1), folder(o, 'images_beside_%d' % os.getpid())
+    job = ex.submit(pictures_of, json.loads(json.dumps(r)), to)
+
+    def take():
+        try:
+            got = job.result()
+            os.makedirs(folder(o, 'images'), exist_ok=True)
+            for n in os.listdir(to):                                          # this process puts them in their place: a worker that outlives a killed build can not write over newer ones
+                os.replace(os.path.join(to, n), folder(o, n) if n.endswith('.json') else os.path.join(folder(o, 'images'), n))
+            return {'pictures': got, 'pictures_early': key}
+        except Exception as e:                                                # the pictures step makes them, and tells what is wrong
+            say('the pictures were not ready beside the merge (%s), their own step makes them' % str(e)[-200:])
+            return {}
+        finally:
+            ex.shutdown()
+            shutil.rmtree(to, ignore_errors=True)
+    return take
 
 
 def step_merge(o):
@@ -1101,23 +1451,42 @@ def step_merge(o):
     shine(o)
     rows = {p['folder']: (i, p) for i, p in enumerate(sorted(r['pieces'], key=lambda p: bool(p['ring'])))}
     sky = r['sky'].get('folder') if r['sky'].get('picture') else None
-    go = Z.plan({f: Z.ff(o.out, f) for f in list(rows) + ([sky] if sky else [])})
+    sizes = {f: Z.ff(o.out, f) for f in list(rows) + ([sky] if sky else [])}
+    if sky and not sizes[sky] and os.path.isfile(os.path.join(o.out, sky, 'bw_models.json')):   # hold_sky(). Not written in the recipe: share codes are made from it
+        sizes[sky] = SKY_BYTES
+        if sky not in Z.plan(sizes):                                          # something changed since: the sky gets its own zone after all
+            D.build(r['sky']['picture'], sky, o.out, r['sky']['radius'], 1.0, shown=r['title'] + ' sky', maps=(r['host'],), log=say)
+            shutil.rmtree(os.path.join(o.out, '_work_' + sky), ignore_errors=True)
+            sizes[sky] = Z.ff(o.out, sky)
+    go = Z.plan(sizes)
     r.pop('merged', None)
     save(o, r)
     if not go:
         say('nothing to put together')
         return
-    makes = [(lambda: D.build(r['sky']['picture'], sky, o.out, r['sky']['radius'], 1.0, shown='sky', maps=(r['host'],), log=say)) if f == sky else
+    ready, some = {}, [f for f in go if f != sky]
+    if ahead(len(some)) > 1:                                                  # the pieces are made ready beside each other, the biggest first; the linker gets them in the order of the plan
+        some.sort(key=lambda f: -rows[f][1]['tris'])
+        ready = dict(zip(some, beside(ahead(len(some)), [(held_piece, o, r, *rows[f]) for f in some])))
+    import custom_ff_core as C
+    makes = [(lambda q=ready[f]: C.linker_build(None, None, None, q[1], q[0], q[2])) if f in ready else (lambda: D.build(r['sky']['picture'], sky, o.out, r['sky']['radius'], 1.0, shown='sky', maps=(r['host'],), log=say)) if f == sky else
              (lambda q=rows[f]: one_piece(o, r, q[0], q[1])) for f in go]
     to = zone(o.map) + '_out'
+    more = early_pictures(o, r)
     Z.merge(makes, to, o.out, r['title'] + ' outside', (r['host'],), say)
     r['merged'] = {f: to for f in go}
+    save(o, r)
+    r.update(more())
     save(o, r)
     say('merged', go, '->', to, 'saves %.1f GB of memory in BO7' % (.39 * (len(go) - 1)))
 
 
 def step_pictures(o):
     r = load(o)
+    early = r.pop('pictures_early', None)
+    if early and early == pictures_key(o, r) and r.get('pictures') and os.path.isdir(folder(o, 'images')) and o.again is None:
+        say('made beside the merge, nothing changed since')
+        return save(o, r)
     import own_map_pictures as Q
     r['pictures'] = Q.make(r, folder(o, 'images'))
     save(o, r)
@@ -1171,6 +1540,9 @@ def step_script(o):
     r['zones'] = sorted({n.rsplit('_', 1)[0] for n, _a, _s in L} | ({r['things_folder']} if r.get('things_folder') else set()))
     import bo3_zone_merge as Z
     r['zones'] = Z.instead(r, r['zones'])
+    sky = r['sky'].get('folder')
+    if sky in r['zones'] and not os.path.isfile(os.path.join(o.out, sky, 'mod.ff')):
+        raise SystemExit('the sky has no file of its own: it waits for the merge step, run --step merge first')
     try:
         with open(folder(o, 'collision.json'), encoding='utf-8-sig') as f:
             r['stands_at'] = json.load(f).get('at')
@@ -1261,7 +1633,7 @@ def done(o, s):
     if s == 'merge':
         return 'merged' in r
     if s == 'pictures':
-        return bool(r.get('pictures')) and os.path.isdir(folder(o, 'images'))
+        return bool(r.get('pictures')) and 'pictures_early' not in r and os.path.isdir(folder(o, 'images'))   # made beside the merge: the step itself says whether they still fit
     return False
 
 
@@ -1310,7 +1682,7 @@ def main(argv=None):
     a.add_argument('--collision-out', default=None, help='where the collision package goes (default <out>/_own/<map>/collision); never kronos\\mods')
     a.add_argument('--collision-patches', default=None, help='extra flat boxes for the collision step, in the builder’s --ground-patches format (e.g. the stair steps tools\\giant_stairs_fix.py writes); changes the package’s bytes, so re-arm and re-test after')
     a.add_argument('--allow-wrong-frame', action='store_true', help='build the collision package even when its `at` is not where the installed script draws the map (a probe that does not claim to match the map; the step refuses otherwise)')
-    a.add_argument('--zones', type=int, default=4, help='zones for the rooms themselves'); a.add_argument('--tris', type=int, default=420000, help='triangles of one zone')
+    a.add_argument('--zones', type=int, default=0, help='zones for the rooms themselves, 0 = 4 to 7, by how dense the map is'); a.add_argument('--tris', type=int, default=420000, help='triangles of one zone')
     a.add_argument('--reach', type=int, default=1500, help='how much country around the rooms'); a.add_argument('--gain', type=float, default=0, help='how strong the BO3 lamps are, 0 = measured for this map'); a.add_argument('--sky', type=float, default=12)
     a.add_argument('--lift', type=float, default=1.0, help='brighter shadows: 1 = as measured, .6 = much brighter corners')
     a.add_argument('--glow', type=glow_arg, default=GLOW, help='how strong the light pictures shine in BO7: one number, or r,g,b to tint the whole map (12-06 lighting overhaul, e.g. warm Kino .014,.010,.0062)')

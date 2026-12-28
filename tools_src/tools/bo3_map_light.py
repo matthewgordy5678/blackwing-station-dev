@@ -112,18 +112,29 @@ class Scene:
 def direct(sc, p, n, L, cap=4.0):
     """light of the lamps at points p with normals n (strength as BO3 writes it / distance^2, soft end at the range)"""
     out = np.zeros((len(p), 3), np.float32)
+    # Reuse the three contiguous coordinate arrays across lamps. Avoid forming an N x 3 vector
+    # and doing a short-axis reduction for every point, including the ones outside each light.
+    if not len(L) or not len(p):
+        return out
+    x, y, z = np.ascontiguousarray(p.T, dtype=np.result_type(p, np.asarray(L)))
+    r2 = np.empty_like(x)
+    part = np.empty_like(x)
     for l in L:
-        d = l[:3] - p
-        r2 = (d * d).sum(1)
+        np.subtract(l[0], x, out=r2)
+        np.square(r2, out=r2)
+        for a, b in ((l[1], y), (l[2], z)):
+            np.subtract(a, b, out=part)
+            np.square(part, out=part)
+            r2 += part
         i = np.flatnonzero(r2 < l[9] ** 2)
         if not len(i):
             continue
         r = np.sqrt(r2[i]) + 1e-6
-        u = d[i] / r[:, None]
+        u = (l[:3] - p[i]) / r[:, None]
         c = (u * n[i]).sum(1)
         f = np.clip(c, 0, 1) * np.clip(1 - (r / l[9]) ** 4, 0, 1) ** 2 / np.maximum(r, 12) ** 2
         if l[11] > -1:
-            k = -(u @ l[3:6])
+            k = u @ l[3:6]        # the export has its spots turned round (12-26, all 10 maps); lamps() keeps them so: putlights.py wants them
             f = f * np.clip((k - l[11]) / max(l[10] - l[11], 1e-4), 0, 1) ** 2 if l[10] > l[11] else f * (k > l[11])
         j = f * l[6:9].max() > 1e-4
         if not j.any():
@@ -136,7 +147,15 @@ def direct(sc, p, n, L, cap=4.0):
 
 
 def near(x, c, part=50000):
-    return np.concatenate([((x[i:i + part, None] - c[None]) ** 2).sum(2).argmin(1) for i in range(0, len(x), part)])
+    """Same squared distances and first-index tie break, without an N x colours x 3 temporary."""
+    def nearest(q):
+        if q.shape[1] != 3 or c.shape[1] != 3 or q.dtype.kind != 'f' or c.dtype.kind != 'f':
+            return ((q[:, None] - c[None]) ** 2).sum(2).argmin(1)
+        d = np.square(q[:, None, 0] - c[None, :, 0])
+        for axis in (1, 2):
+            d += np.square(q[:, None, axis] - c[None, :, axis])
+        return d.argmin(1)
+    return np.concatenate([nearest(x[i:i + part]) for i in range(0, len(x), part)])
 
 
 def around(n, rng):
@@ -220,15 +239,21 @@ class Light:
 
     def palette(self, E, w, colors=32):
         """the colours of light that are used most: (colors, 3). E = light, w = how big each place is"""
+        rng = np.random.default_rng(115)                                     # its own: with self.rng fresh light (rays drawn from it) and kept light gave different colours for the same room
         x = self.space(E)
-        i = self.rng.choice(len(x), min(60000, len(x)), p=w / w.sum())
+        i = rng.choice(len(x), min(60000, len(x)), p=w / w.sum())
         s = x[i]
-        c = s[self.rng.choice(len(s), colors, replace=len(s) < colors)]      # a thin piece can have fewer places than colours (Exodus, piece 8: numpy stops)
+        c = s[rng.choice(len(s), colors, replace=len(s) < colors)]      # a thin piece can have fewer places than colours (Exodus, piece 8: numpy stops)
         for _ in range(20):
             k = near(s, c)
-            for j in range(colors):
-                if (k == j).any():
-                    c[j] = s[k == j].mean(0)
+            # Preserve sample order within each cluster, including ties and empty clusters.
+            ordered = s[np.argsort(k, kind='stable')]
+            ends = np.cumsum(np.bincount(k, minlength=colors))
+            start = 0
+            for j, end in enumerate(ends):
+                if end > start:
+                    c[j] = ordered[start:end].mean(0)
+                start = end
         return c
 
     @staticmethod
@@ -261,6 +286,8 @@ def textured(mp, lo, hi, cap=512, log=print):
     from PIL import Image
     P, U, K, cache, no, pic = [], [], [], {}, {}, []
     for nd in mp.j['nodes']:
+        if nd.get('name', '').startswith('sky_'):                                # Call of Duty's sky sheet: the view gets its sky from sky_behind()
+            continue
         if 'mesh' not in nd:
             continue
         M = R.matrix(nd)

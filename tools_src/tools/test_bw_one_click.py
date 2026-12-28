@@ -187,6 +187,65 @@ class Script(unittest.TestCase):
         self.assertFalse(all(r['ok'] for r in rows))
 
 
+class Slim(unittest.TestCase):
+    """the script of all maps has one small room: a map brings only what the game reads"""
+    TILES = '    level.bw_m_tiles = "bw_own_x_coll";\n'
+    TEXT = ('bw_m3_set()\n{\n%s}\n\nbw_m3_load()\n{\n    bw_m3_rows0();\n    waitframe();\n    bw_m3_pts0();\n    waitframe();\n    bw_m3_grd0();\n    waitframe();\n    bw_m3_grd1();\n    waitframe();\n}\n\n'
+            'bw_m3_rows0()\n{\n    bw_a_row("0 0 0", "C,1,2,3,0,0,0");\n    bw_a_row("0 0 1", "A,1,2,3,0,0,0");   // a note\n\n}\n\nbw_m3_pts0()\n{\n    bw_a_pt("0,0,0");\n}\n\n'
+            'bw_m3_grd0()\n{\n    level.bw_f_o = level.bw_a_o + (1, 2, 3);\n    bw_f_row("0 5", "0,452,14|1,452,14|2,452,14|3,452,22|5,452,22");\n    bw_f_row("0 6", "0,452,14|1,452,14|2,452,14");\n}\n\n'
+            'bw_m3_grd1()\n{\n    bw_f_row("0 6", "3,452,22|5,452,22");\n    bw_f_row("7 7", "0,1,2,30,4");\n}\n')
+
+    def cells(self, t):
+        return gsc._cells(gsc.GRID.findall(t))
+
+    def test_same_floor_less_text(self):
+        a = self.TEXT % self.TILES
+        b = gsc.slim(a, 3, True)
+        self.assertEqual(self.cells(a), self.cells(b))
+        self.assertIn('bw_f_row("0 5/0 6", "0-2,452,14|3,452,22|5,452,22");', b)
+        self.assertEqual(self.cells(b)['7 7', 0], '1,2,30,4')
+        self.assertNotIn('bw_a_row', b)
+        self.assertNotIn('bw_m3_rows0', b)
+        self.assertNotIn('bw_m3_grd1', b)
+        self.assertEqual(b.count('level.bw_f_o'), 1)
+        self.assertIn('bw_a_pt("0,0,0");', b)
+        self.assertEqual(gsc.slim(b, 3, True), b)
+
+    def test_old_pieces_stay_without_a_floor_file(self):
+        self.assertIn('bw_a_row', gsc.slim(self.TEXT % '', 3, False))
+
+    def test_what_it_does_not_know_stays(self):
+        a = (self.TEXT % self.TILES).replace('    bw_a_row("0 0 0"', '    level.x = 1;\n    bw_a_row("0 0 0"').replace('    bw_f_row("7 7"', '    level.y = 1;\n    bw_f_row("7 7"')
+        self.assertEqual(gsc.slim(a, 3, True), a)
+
+    def test_floor_row_by_row(self):
+        flat = {(x, y): '%d,14' % (x // 5 * 8 - 40) for x in range(120) for y in range(9) if (x + y) % 11 and x not in (40, 41, 42)}
+        s = gsc.runs(flat)
+        self.assertEqual(gsc.unrun(s), flat)
+        self.assertTrue(all(len(q) <= 230 for q in s))
+        cells = {('%d %d' % (x // 4, y // 4), x % 4 * 4 + y % 4): v for (x, y), v in flat.items()}
+        self.assertEqual(gsc._flat(cells), flat)
+
+    def test_script_it_does_not_know_stays(self):
+        self.assertEqual(gsc.floor_runs(self.TEXT % self.TILES), self.TEXT % self.TILES)
+
+    def test_rows_in_a_file(self):
+        t = ('bw_m3_load()\n{\n    bw_m3_pts0();\n    waitframe();\n    bw_m3_grd0();\n    waitframe();\n}\n\nbw_m3_pts0()\n{\n    bw_a_pt("0,0,0,1");\n    bw_a_pt("5,0,0,0");\n}\n\n'
+             'bw_m3_grd0()\n{\n    level.bw_f_o = level.bw_a_o + (level.bw_kia_z - 8928, 12, level.bw_kia_z);\n    bw_f_run("4:0:9:9,16,4");\n}\n\nother()\n{\n}\n')
+        s, folder, rows = gsc.to_store(t, 3, 'zm_x', 'A "map"')
+        self.assertEqual(folder, 'blackwing_own_maps_x')
+        self.assertTrue(I.STORE.match(folder + '/floor.json'))
+        self.assertEqual([(rows['k%d' % i], rows['r%d' % i]) for i in range(len(rows) // 2)], [('p', '0,0,0,1'), ('p', '5,0,0,0'), ('o', '-8928 12 0'), ('f', '4:0:9:9,16,4')])
+        self.assertIn('level.bw_fs_i < 4;', s)
+        self.assertNotIn('bw_m3_pts0', s)
+        self.assertNotIn('bw_m3_grd0', s)
+        self.assertIn('other()', s)
+        self.assertEqual(sorted(gsc.functions(s)), ['bw_m3_load', 'other'])
+        self.assertIsNone(gsc.to_store(s, 3, 'zm_x', 'x'))                                                    # it is in a file already
+        for hand in ('    // by hand\n    bw_a_pt("5', '    level.x = 1;\n    bw_a_pt("5'):                      # a line somebody wrote stays where it is
+            self.assertIsNone(gsc.to_store(t.replace('    bw_a_pt("5', hand), 3, 'zm_x', 'x'))
+
+
 class Menu(unittest.TestCase):
     def test_row(self):
         for eol in ('\n', '\r\n'):
@@ -937,10 +996,10 @@ class Rooms(unittest.TestCase):
         self.assertEqual(convert.places('zm_t', self.make([100, 50, 0])), [])
 
     def test_broken_rooms(self):
-        def build(points, tris, radius):
+        def build(points, tris, radius, more={}, pieces=()):
             w = self.make([100, 50, 0])
             env.jwrite(convert.own(w, 'zm_t', 'recipe.json'), {'box': [0, 0, 0, 4000, 4000, 100], 'floor_box': [0, 0, 0, 200, 200, 10], 'start_floor': 5, 'pieces': [
-                {'folder': 'bw_own_t_01', 'box': [3000, 0, 0, 4000, 1000, 100], 'tris': 1000, 'in_map': 5000}]})
+                {'folder': 'bw_own_t_01', 'box': [3000, 0, 0, 4000, 1000, 100], 'tris': 1000, 'in_map': 5000, **more}, *pieces]})
             env.jwrite(convert.own(w, 'zm_t', 'solid.json'), {'points': points})
             env.jwrite(os.path.join(w, 'out', 'bw_own_t_01', 'bw_models.json'), {'models': [{'name': 'bw_own_t_01_a', 'radius': radius, 'tris': tris}]})
             return convert.room_faults('zm_t', w)
@@ -948,8 +1007,60 @@ class Rooms(unittest.TestCase):
         self.assertEqual(build(good, 900, 700), [])
         self.assertIn('in no room', build(good + [[100, 100, 50]] * 2, 900, 700)[0])
         self.assertIn('triangles', build(good, 300, 700)[0])
+        strip = {'ring': 1, 'in_map': 1400, 'tris': 1400}                       # a strip round the map without its palms, which are a piece of their own
+        plants = [{'folder': 'bw_own_t_09', 'box': [0, 0, 0, 1, 1, 1], 'plants': True}]
+        self.assertEqual(build(good, 280, 700, strip, plants), [])
+        self.assertIn('triangles', build(good, 280, 700, strip)[0])             # no plants of their own: really missing
+        self.assertIn('triangles', build(good, 280, 700, {}, plants)[0])        # a room
+        self.assertIn('heap', build(good, 280, 3536, strip, plants)[0])
         self.assertIn('heap', build(good, 900, 3536)[0])                        # as far as the piece is from the zero point: shrunk
         self.assertEqual(convert.room_faults('zm_t', new('nothing')), [])
+
+    def filtered_piece(self, built=300, ring=1, radius=700, merged=False):
+        import numpy as np
+        w = self.make([100, 50, 0])
+        fo = 'bw_own_t_01'
+        zone = 'bw_own_t_out' if merged else fo
+        piece = {'folder': fo, 'box': [3000, 0, 0, 4000, 1000, 100], 'tris': 1000, 'in_map': 1200, 'ring': ring}
+        env.jwrite(convert.own(w, 'zm_t', 'recipe.json'), {'box': [0, 0, 0, 4000, 4000, 100],
+                   'pieces': [piece], 'merged': {fo: zone} if merged else {}})
+        models = [{'name': fo + '_01', 'radius': radius, 'tris': built - 50}, {'name': fo + '_02', 'radius': radius, 'tris': 50}]
+        if merged:
+            models.append({'name': 'bw_own_t_02_01', 'radius': 1000, 'tris': 999})
+        env.jwrite(os.path.join(w, 'out', zone, 'bw_models.json'), {'models': models})
+        path = os.path.join(w, 'out', '_light', fo + '.npz')
+        os.makedirs(os.path.dirname(path))
+        at = np.linspace([3000, 0, 50], [4000, 1000, 50], 300, dtype='f4')
+        return w, path, at, np.ones((300, 6), dtype='f4')
+
+    def test_ring_kept_all_eligible_faces(self):
+        import numpy as np
+        for merged in (False, True):
+            w, path, at, e = self.filtered_piece(merged=merged)
+            self.assertIn('triangles', convert.room_faults('zm_t', w)[0])  # no independent record
+            np.savez_compressed(path, at=at, e=e)
+            self.assertEqual(convert.room_faults('zm_t', w), [])
+
+    def test_ring_lost_faces(self):
+        import numpy as np
+        w, path, at, e = self.filtered_piece(built=299)
+        np.savez(path, at=at, e=e)
+        self.assertIn('triangles', convert.room_faults('zm_t', w)[0])
+
+    def test_light_does_not_excuse_wrong_or_shrunk_rooms(self):
+        import numpy as np
+        w, path, at, e = self.filtered_piece(radius=3536)
+        for positions, light in ((at - 5000, e), (at * .0254, e), (at[:, :2], e), (at, e[:-1]), (at, e * np.nan)):
+            np.savez(path, at=positions, e=light)
+            self.assertIn('triangles', convert.room_faults('zm_t', w)[0])
+        np.savez(path, at=at * .0254, e=e)
+        self.assertIn('heap', ' '.join(convert.room_faults('zm_t', w)))
+        with open(path, 'wb') as f:
+            f.write(b'PK\x03\x04broken')
+        self.assertIn('triangles', convert.room_faults('zm_t', w)[0])
+        w, path, at, e = self.filtered_piece(ring=0)
+        np.savez(path, at=at, e=e)
+        self.assertIn('triangles', convert.room_faults('zm_t', w)[0])
 
     def test_set_aside_deletes_nothing(self):
         w = new('aside')
@@ -1162,10 +1273,11 @@ class Waiting(unittest.TestCase):
 
 class Limits(unittest.TestCase):
     def test_approval(self):
-        E = env.Env(work=new('work'), tools=TOOLS, busy=list, approval=lambda n: (False, 'expired'))
-        with self.assertRaises(env.Stop) as c:
-            convert.rooms(E, 'zm_test', os.path.join(E.work, 'zm_test'), print, ['things'])
-        self.assertIn('approval', str(c.exception))
+        for why, says in (('expired at 2026-12-31', 'run out'), ("asset 'zm_test' is not in the approved maps ['zm_a']", 'once for each new map'), ('authorized is not true', 'authorized is not true')):
+            E = env.Env(work=new('work'), tools=TOOLS, busy=list, approval=lambda n, w=why: (False, w))
+            with self.assertRaises(env.Stop) as c:
+                convert.rooms(E, 'zm_test', os.path.join(E.work, 'zm_test'), print, ['things'])
+            self.assertIn(says, str(c.exception))
 
     def test_not_out_of_bo3(self):
         E = env.Env(work=new('work'), tools=TOOLS, busy=list, exports=new('ex'))

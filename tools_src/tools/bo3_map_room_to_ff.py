@@ -5,7 +5,8 @@ BO7 models in one zone (mod.ff) that Stock Mod Zones loads. Real BO3 geometry an
 
 Box and origin are in BO3 units. Every model keeps the same origin: put all of them at the same place with the same angles.
 Writes only into --out (default E: work folder). Never starts the game, never installs."""
-import argparse, collections, json, os, re, shutil, struct, sys
+import argparse, collections, hashlib, json, os, re, shutil, struct, sys, threading, zipfile
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image, ImageFilter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -32,6 +33,19 @@ class Map:
             if m['name'] in self.mats and self.mats[m['name']] != m:
                 raise C.BadInput('materials.json: two different materials named %r; refusing an ambiguous binding' % m['name'])
             self.mats[m['name']] = m
+        for n, m in self.mats.items():
+            self.mats[n] = self.water(m)
+
+    def water(self, m):
+        """12-26: BO3's moving water has no colour picture of its own (its colour comes out of a film), so the flow map was taken: water in all colours of the
+        rainbow (Shi No Numa). The still of that film is beside it as .._color_c; it is the murky water BO3 shows"""
+        if 'lit_water_sim' not in str(m.get('techset')) or (m.get('albedo') or {}).get('path'):
+            return m
+        for s in m.get('sources') or []:
+            p = s.get('path') or ''
+            if p.endswith('_color_c.png') and os.path.isfile(os.path.normpath(os.path.join(os.path.dirname(self.path), p))):
+                return {**m, 'albedo': {'path': p}, 'alpha': 'opaque'}
+        return m
 
     def acc(self, i):
         a = self.j['accessors'][i]
@@ -48,11 +62,20 @@ class Map:
         return r if c > 1 else r[:, 0]
 
     def img(self, rel):
+        # A missing slot is represented by "-". Do not open the substitution table for it.
+        if rel == '-':
+            return None
         p = os.path.normpath(os.path.join(os.path.dirname(self.path), rel))
-        return p if os.path.isfile(p) else substitute(p)
+        if os.path.isfile(p):
+            return p
+        with _SUB_LOCK:                                                      # it writes stand-in pictures; several materials are made at once
+            return substitute(p)
 
 
 SUBS, SUBS_OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'own_map_texture_subs.json'), r'E:\zm_bo7_propmatch\gw\_subs'
+
+
+_SUB_LOCK = threading.Lock()
 
 
 def substitute(p):
@@ -361,7 +384,8 @@ def tiled(path, size, scale, cap_min=8):
     sx, sy = max(1, round(scale[0])), max(1, round(scale[1]))
     w, h = max(cap_min, size[0] // sx), max(cap_min, size[1] // sy)
     a = np.asarray(Image.open(path).convert('RGBA').resize((w, h), Image.LANCZOS), np.float32) / 255
-    a = np.tile(a, (-(-size[1] // h), -(-size[0] // w), 1))[:size[1], :size[0]]
+    if (w, h) != size:
+        a = np.tile(a, (-(-size[1] // h), -(-size[0] // w), 1))[:size[1], :size[0]]
     return np.dstack([a[..., :3] ** 2.2, a[..., 3]])
 
 
@@ -387,7 +411,7 @@ def _factor_alpha(gm):
     return float(min(1.0, max(0.0, f[3]))) if len(f) > 3 else 1.0
 
 
-def _bake_alpha(mp, m, base, layers, size):
+def _bake_alpha(mp, m, base, layers, size, base_alpha=None):
     """alpha (0..1, size) for bake()'s picture, batch6. The source is the one
     holes() already defined -- alpha_map, else albedo, else the glTF base colour
     picture -- channel 3, verbatim apart from the resize bake() already did.
@@ -403,6 +427,8 @@ def _bake_alpha(mp, m, base, layers, size):
         return np.ones(size[::-1], np.float32)
     p = mp.img((m.get('alpha_map') or m.get('albedo') or {}).get('path') or '-') or base
     if p:
+        if p == base and base_alpha is not None:
+            return base_alpha
         return tiled(p, size, (1, 1))[..., 3]
     if layers:
         for l in layers:
@@ -417,10 +443,8 @@ def _bake_alpha(mp, m, base, layers, size):
     return np.ones(size[::-1], np.float32)
 
 
-def bake(mp, m, gm, cap):
-    """BO3's layers (base colour, masks, tints, tiling) -> one sRGB colour picture, as GrayWolf's materials.json describes them.
-    batch6: RGBA -- the RGB arithmetic is byte-for-byte the old arithmetic
-    (specular/emissive still add colour only), alpha comes from _bake_alpha()."""
+def _bake_inputs(mp, m, gm, cap):
+    """Resolve and size the pictures from their headers. Planning the light budget needs no pixel data."""
     pb = gm.get('pbrMetallicRoughness', {})
     for _k, _t in (('baseColorTexture', pb.get('baseColorTexture')), ('normalTexture', gm.get('normalTexture')),
                    ('emissiveTexture', gm.get('emissiveTexture')), ('occlusionTexture', gm.get('occlusionTexture'))):
@@ -436,12 +460,21 @@ def bake(mp, m, gm, cap):
     ref = next((x for x in masks if x), None) or mp.img((m.get('normal') or {}).get('path') or '-') if layers else base
     ref = ref or base
     if not ref:
-        return None
+        return base, layers, None
     with Image.open(ref) as im:
         w, h = im.size
     c = cap * 2 if layers else cap
     f = max(1, max(w, h) / c)
     size = (C._pow2_floor(max(4, int(w / f))), C._pow2_floor(max(4, int(h / f))))
+    return base, layers, size
+
+
+def bake(mp, m, gm, cap):
+    """BO3 layers to one sRGB colour picture. Specular/emissive add colour only, alpha comes from _bake_alpha."""
+    base, layers, size = _bake_inputs(mp, m, gm, cap)
+    if not size:
+        return None
+    pb = gm.get('pbrMetallicRoughness', {})
     flat = np.ones((size[1], size[0], 4), np.float32) * 0.2
     flat[..., 3] = 1
     factor_a = 1.0
@@ -483,7 +516,8 @@ def bake(mp, m, gm, cap):
     em = m.get('emissive') or {}
     if mp.img(em.get('path') or '-') and '$' not in em['path']:                # what glows in BO3 gets its glow colour here (our BO7 material has no light of its own)
         rgb = rgb + 0.8 * tiled(mp.img(em['path']), size, (1, 1))[..., :3] * np.array((em.get('color') or [1, 1, 1])[:3], np.float32).clip(0, 1) ** (1 / 2.2)
-    a = np.rint(np.clip(_bake_alpha(mp, m, base, layers, size) * factor_a, 0, 1) * 255).astype(np.uint8)
+    alpha = _bake_alpha(mp, m, base, layers, size, out[..., 3] if not layers and base else None)
+    a = np.rint(np.clip(alpha * factor_a, 0, 1) * 255).astype(np.uint8)
     return Image.fromarray(np.dstack([(np.clip(rgb, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8), a]))
 
 
@@ -629,6 +663,39 @@ def material(mp, gm, own, tex, cap, bright=1.0, sharp=False, light=None, share=N
     return out
 
 
+def picture_threads():
+    """how many materials get their pictures at once (BW_MAP_PICTURE_THREADS=1 = one after the other). Pillow and numpy let go of Python while they work"""
+    try:
+        n = int(os.environ.get('BW_MAP_PICTURE_THREADS', '0'))
+    except ValueError:
+        n = 0
+    return min(n, 16) if n > 0 else max(1, min(4, (os.cpu_count() or 4) // 4))
+
+
+def pictures(pool, jobs):
+    """jobs = [(share key or None, own name, args of material() before the cache)] -> {own: how to get what material() gives}.
+    One wall in several lights shares its pictures, so its lights stay together and in order; different walls do not touch each other's files."""
+    walls = collections.OrderedDict()
+    for share, own, args in jobs:
+        walls.setdefault(own if share is None else (share.lower(),), []).append((own, args))
+
+    def wall(todo, shared):
+        cache, got = {} if shared else None, {}
+        for own, args in todo:
+            try:
+                got[own] = material(*args, cache), None
+            except Exception as e:                                           # told when its turn comes, as before
+                got[own] = None, e
+                break
+        return got
+    out = {}
+    for k, todo in walls.items():
+        f = pool.submit(wall, todo, isinstance(k, tuple))
+        for own, _a in todo:
+            out[own] = f
+    return out
+
+
 def finer(pos, nrm, uv, t, size, rounds=4, extras=None):
     """long edges get a corner in the middle (the same for both neighbours: no gaps), so every piece can have its own light.
     batch6: with extras, a midpoint gets the linear mean of its two ends for
@@ -675,7 +742,8 @@ def finer(pos, nrm, uv, t, size, rounds=4, extras=None):
 def smooth_light(q, n, w, e, rounds):
     """the light rays make grain from face to face: faces that meet on the same wall share their light"""
     k = np.column_stack([np.round(q.reshape(-1, 3) * 2), np.repeat(np.round(n * 1.6), 3, axis=0)]).astype(np.int32)
-    _u, inv = np.unique(k, axis=0, return_inverse=True)
+    # Only equality matters. Sort whole fixed-width keys instead of comparing six structured fields.
+    _u, inv = np.unique(np.ascontiguousarray(k).view(np.dtype((np.void, k.shape[1] * k.itemsize))), return_inverse=True)
     inv = np.asarray(inv).reshape(-1)
     a = np.repeat(np.sqrt(w) + 1e-3, 3)
     tot = np.bincount(inv, a)
@@ -736,6 +804,39 @@ def weld(pos, nrm, uv, t, extras=None):
     return out if extras is None else out + (_extras_at(extras, u),)
 
 
+_SHA = {}
+
+
+def file_sha(p):
+    """sha256 of a file; asked again only when its size or time changed"""
+    st = os.stat(p)
+    k = (os.path.abspath(p), st.st_size, st.st_mtime_ns)
+    if k not in _SHA:
+        with open(p, 'rb') as f:
+            _SHA[k] = hashlib.file_digest(f, 'sha256').hexdigest()
+    return _SHA[k]
+
+
+def light_key(glb, lo, hi, baked):
+    """everything the kept light of a piece was made from: the map file (lamps, walls) and its materials, the box, the rays, the sky by its content.
+    gain, sky_gain and lift are not in it: they are put on the kept light afterwards, so another strength needs no new light"""
+    src = baked.get('light_glb') or glb
+    mats = os.path.splitext(src)[0] + '.materials.json'
+    sky = baked.get('sky', (.55, .62, .75))
+    sky = [float(x) for x in sky] if len(sky) == 3 else [file_sha(sky[0]), float(sky[1])]
+    what = ['light 1', file_sha(src), file_sha(mats) if os.path.isfile(mats) else None, [float(x) for x in lo], [float(x) for x in hi], int(baked.get('rays', 48)), sky]
+    return hashlib.sha256(json.dumps(what).encode()).hexdigest()
+
+
+def kept_light(keep, key):
+    """the light in the file, or None when it is missing, broken, or was made from something else (files from before 2026-12-27 do not say from what)"""
+    try:
+        with np.load(keep, allow_pickle=False) as z:
+            return (z['at'], z['e']) if 'key' in z.files and str(z['key']) == key else None
+    except (OSError, ValueError, KeyError, EOFError, zipfile.BadZipFile):
+        return None
+
+
 def build(glb, folder, lo, hi, origin, out, tris=350000, nmat=120, cap=512, surfs_per_model=40, tris_per_model=60000, skip=(), shown=None, bright=1.0, maps=(), detail=0, sharp=False, light=None, baked=None, log=print, prio=None, chunk=0, chunk_from=0, solid_min=None):
     C.check_folder_name(folder)
     mp = Map(glb)
@@ -751,7 +852,7 @@ def build(glb, folder, lo, hi, origin, out, tris=350000, nmat=120, cap=512, surf
     rows, refs, notes, S, seen = [], {}, [], [], {}
     if baked:                                                                # {'rays', 'sky', 'gain', 'size', 'colors', 'most', 'tone'}: the light of the BO3 map itself
         from bo3_map_light import Light, lift
-        li = Light(glb, lo, hi, baked.get('rays', 48), baked.get('sky', (.55, .62, .75)), log=log, later=True)
+        li = Light(baked.get('light_glb') or glb, lo, hi, baked.get('rays', 48), baked.get('sky', (.55, .62, .75)), log=log, later=True)
         G, E, W = {}, [], []
         for m, l in parts.items():
             P, N, U, T, X, o = [], [], [], [], [], 0
@@ -769,15 +870,18 @@ def build(glb, folder, lo, hi, origin, out, tris=350000, nmat=120, cap=512, surf
         w = np.concatenate(W)
         keep = os.path.join(out, '_light', folder + '.npz')                  # the slow part is kept: another strength later does not need it again
         at = np.concatenate([q[0] for q in E])
-        e = np.load(keep) if baked.get('keep', True) and os.path.isfile(keep) else None
-        if e is not None and len(e['at']) == len(at) and np.allclose(e['at'], at, atol=.01):
-            e = e['e']
+        key = light_key(glb, lo, hi, baked)
+        e = kept_light(keep, key) if baked.get('keep', True) else None
+        if e is not None and e[0].shape == at.shape and len(e[1]) == len(at) and np.allclose(e[0], at, atol=.01):
+            e = e[1]
             log('light taken from ' + keep)
         else:
+            if os.path.isfile(keep):
+                log('the kept light was made from another sky, map or setting: made again')
             li.prepare()
             e = li.at(at, np.concatenate([q[1] for q in E]), split=True)
             os.makedirs(os.path.dirname(keep), exist_ok=True)
-            np.savez_compressed(keep, at=at.astype('f4'), e=e.astype('f4'))
+            np.savez_compressed(keep, at=at.astype('f4'), e=e.astype('f4'), key=key)
         if baked.get('only'):
             return keep
         e = e[:, :3] + e[:, 3:] * baked.get('sky_gain', 1.0)
@@ -797,13 +901,12 @@ def build(glb, folder, lo, hi, origin, out, tris=350000, nmat=120, cap=512, surf
         log('%d materials with %d lights of their own' % (len(parts), len(new)))
         parts = new
         wh = {}
-        for m in G:                                                          # size of the colour picture, as bake() makes it
-            c = bake(mp, mp.mats.get(m) or {}, new[next(k for k in new if k[0] == m)][0][6], cap)
-            wh[m] = c.size if c else (64, 64)
+        for (m, _), group in new.items():
+            if m not in wh:
+                wh[m] = _bake_inputs(mp, mp.mats.get(m) or {}, group[0][6], cap)[2] or (64, 64)
         glow = light_sizes({k: (l[0][4], wh[k[0]]) for k, l in new.items()}, baked.get('pixels', 230e6))
         log('light pictures: %s' % dict(collections.Counter(glow.values())))
-    cache = {} if baked else None
-    pend = []
+    pend, jobs = [], []
     for m, l in parts.items():
         lit, gl = light, None
         if baked:
@@ -815,26 +918,38 @@ def build(glb, folder, lo, hi, origin, out, tris=350000, nmat=120, cap=512, surf
         if own in seen:
             raise C.BadInput('two materials get the same name: %s / %s' % (m, seen[own]))
         seen[own] = m
-        row, refs[own], note = material(mp, l[0][6], own, tex, cap, bright, sharp, lit, m if baked else None, gl, cache)
-        rows.append(row)
-        notes += [note] if note else []
-        P, N, U, T, X, o = [], [], [], [], [], 0
-        for q in l:
-            v, n, uv, t, x = weld(q[0] - origin, q[1], q[2], q[3], q[7] if len(q) > 7 else {})
-            P.append(v); N.append(n); U.append(uv); T.append(t + o); X.append(x)
-            o += len(v)
-        P, N, U, T = np.concatenate(P).astype('f4'), np.concatenate(N).astype('f4'), np.concatenate(U).astype('f4'), np.concatenate(T)
-        X = {k: v.astype('f4') for k, v in _concat_extras(X, 'material %r' % m).items()}
-        if chunk:                                                            # KINO-PERF-149b: cut per grid cell later (all materials first)
-            pend.append((m, own, P, N, U, T, X))
-            continue
-        N, T, fixed, dropped = fix_normals(P, N, T)
-        if fixed or dropped:
-            log('normals %s: %d repaired, %d degenerate triangles dropped' % (own, fixed, dropped))
-        T, _n = C.orient_faces(P, N, T)
-        T = T[np.lexsort(np.floor(P[T].mean(1) / 200).T)]                  # neighbours together: each surface is one place
-        for old, f in C.split_surface(len(P), T):
-            S.append(_surface(P, N, U, old, f, own, X))
+        share = m if baked else None
+        jobs.append((share, own, (mp, l[0][6], own, tex, cap, bright, sharp, lit, share, gl)))
+    pool = ThreadPoolExecutor(picture_threads())
+    try:
+        made = pictures(pool, jobs)
+        for (m, l), (_share, own, _args) in zip(parts.items(), jobs):
+            m = m[0] if baked else m
+            got, wrong = made[own].result()[own]
+            if wrong is not None:
+                raise wrong
+            row, refs[own], note = got
+            rows.append(row)
+            notes += [note] if note else []
+            P, N, U, T, X, o = [], [], [], [], [], 0
+            for q in l:
+                v, n, uv, t, x = weld(q[0] - origin, q[1], q[2], q[3], q[7] if len(q) > 7 else {})
+                P.append(v); N.append(n); U.append(uv); T.append(t + o); X.append(x)
+                o += len(v)
+            P, N, U, T = np.concatenate(P).astype('f4'), np.concatenate(N).astype('f4'), np.concatenate(U).astype('f4'), np.concatenate(T)
+            X = {k: v.astype('f4') for k, v in _concat_extras(X, 'material %r' % m).items()}
+            if chunk:                                                            # KINO-PERF-149b: cut per grid cell later (all materials first)
+                pend.append((m, own, P, N, U, T, X))
+                continue
+            N, T, fixed, dropped = fix_normals(P, N, T)
+            if fixed or dropped:
+                log('normals %s: %d repaired, %d degenerate triangles dropped' % (own, fixed, dropped))
+            T, _n = C.orient_faces(P, N, T)
+            T = T[np.lexsort(np.floor(P[T].mean(1) / 200).T)]                  # neighbours together: each surface is one place
+            for old, f in C.split_surface(len(P), T):
+                S.append(_surface(P, N, U, old, f, own, X))
+    finally:
+        pool.shutdown(wait=True, cancel_futures=True)
     if chunk:
         S, keys = chunk_surfaces(pend, origin, chunk, chunk_from, log)
         return finish(S, rows, refs, notes, work, out, folder, glb, shown, maps, surfs_per_model, tris_per_model, log, keys=keys)
