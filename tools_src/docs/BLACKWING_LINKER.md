@@ -12,6 +12,9 @@ Our own program that turns models (.cast) and pictures into a BO7 pack (.ff). Fi
 ## Material settings
 The settings BO7 uses for a solid surface are not in the code. They lie in `tools/bw_linker_values.bin` on this PC (never on GitHub). On another PC take them once from a pack with a plain solid model: `py -3.12 tools\bw_linker.py learn some.ff`.
 
+## Needed on another PC
+The check reads every pack with GrayWolf's lists of BO7 record types. Set `BO7_ZONE_TABLES` to that folder (here: `C:\Tools\GrayWolf\app\zonekit\profiles\bo7`). Without them nothing is made.
+
 ## What it makes (1.1)
 - Pictures (BC3 with smaller sizes), plain and glowing solid materials, models with one bone or a skeleton (255 bones, 8 per point).
 - **Moves** (animations): `--move name=model=file.cast --scale 0.3937`, or `moves` inside a model in `linker_build`. Turning and shifting of bones. A move of more than 256 frames keeps its length in seconds and gets 256 stored frames; fast shakes in it get softer. Scripts play them with `scriptmodelplayanim( "name" )`. Event markers of the source are not carried over, the report names them.
@@ -24,7 +27,7 @@ NOT PROVEN IN BO7: moves that lie inside the pack, exact look, cut-outs, glass a
 Custom FF Maker, "Test one model...", or `py -3.12 tools\bw_test_pack.py make model.cast --moves idle.cast run.cast`: makes the pack and a small mod that shows the model in front of you on Ashes or Astra. It goes into the game only after a yes; "Take the test out" undoes it.
 
 ## What it does not make
-Effects, collision, worlds, moves that change size. It stops and says so.
+Effects, collision, worlds, moves that change size. Colours painted on the points of a model are left out; the log and the report say so. It stops and says so.
 
 ## Checks
 - Every pack is read again by a second reader and compared with the source (triangles, places, directions, picture places, bone strengths) before it gets its name.

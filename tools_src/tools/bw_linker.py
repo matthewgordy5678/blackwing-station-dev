@@ -165,8 +165,8 @@ def read_model(path):
     if len(bones) > 255: raise LinkError('%d bones, a model has at most 255' % len(bones))
     if bones[0][1] != -1 or any(not 0 <= b[1] < i for i, b in enumerate(bones) if i): raise LinkError('the bones need one root and every parent before its child')
     out = []
-    for k in _kids(m, 'mesh'):
-        p = k['props']; vp, vn, uv = _f(p, 'vp', 3), _f(p, 'vn', 3), _f(p, 'u0', 2); f = np.asarray(p['f']).astype(np.int64).reshape(-1, 3); n = len(vp)
+    for i, k in enumerate(_kids(m, 'mesh')):
+        p = k['props']; p['n'] = p.get('n') or 'mesh_%d' % i; vp, vn, uv = _f(p, 'vp', 3), _f(p, 'vn', 3), _f(p, 'u0', 2); f = np.asarray(p['f']).astype(np.int64).reshape(-1, 3); n = len(vp)
         if len(vn) != n or len(uv) != n: raise LinkError('%s: points, directions and picture places have different counts' % p.get('n'))
         if len(f) and (f.min() < 0 or f.max() >= n): raise LinkError('%s: a triangle names a point that is not there' % p.get('n'))
         if not all(np.isfinite(x).all() for x in (vp, vn, uv)): raise LinkError('%s holds numbers that are none' % p.get('n'))
@@ -176,7 +176,7 @@ def read_model(path):
         mat = mats.get(int(np.asarray(p['m']).reshape(-1)[0])) if 'm' in p else None
         f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
         if not mat: raise LinkError('%s: a mesh has no material' % p.get('n'))
-        if len(f): out.append(dict(name=p.get('n'), vp=vp, vn=vn, uv=uv, f=f, wb=wb, wv=wv, mat=mat))
+        if len(f): out.append(dict(name=p.get('n'), vp=vp, vn=vn, uv=uv, f=f, wb=wb, wv=wv, mat=mat, painted=any(x[0] == 'c' and x[1:].isdigit() and len(q) and (np.asarray(q) != np.asarray(q).reshape(-1)[0]).any() for x, q in p.items())))
     if not out: raise LinkError('%s has no triangles' % path)
     return dict(bones=bones, meshes=out)
 
@@ -527,7 +527,8 @@ def link(zone, rows, models, out, patch=None, log=print, moves=None, move_flags=
         assets.append(('material', bytes(b))); ids[r['name']] = 1
     log('  %d materials, %d different pictures, %.1f MB' % (len(rows), len(have), pics / 1e6))
     for i, m in enumerate(models, 1):
-        skeletons[m['name']] = read_model(m['cast']); s, x, info = model_records(m['name'], skeletons[m['name']], i, ids); assets += [('xmodelsurfs', s), ('xmodel', x)]; recs.append(info); log('  model %d/%d %s: %d triangles, %d surfaces, %d bones' % (i, len(models), m['name'], info['triangles'], info['surfaces'], info['bones']))
+        skeletons[m['name']] = read_model(m['cast']); s, x, info = model_records(m['name'], skeletons[m['name']], i, ids); lost = [k['name'] for k in skeletons[m['name']]['meshes'] if k['painted']]; assets += [('xmodelsurfs', s), ('xmodel', x)]; recs.append(info); log('  model %d/%d %s: %d triangles, %d surfaces, %d bones' % (i, len(models), m['name'], info['triangles'], info['surfaces'], info['bones']))
+        if lost: info['colours_left_out'] = lost; log('  NOTE %s: the colours painted on the points are left out (%s)' % (m['name'], ', '.join(lost[:4])))
     names = [m['name'] for m in models]; assets.append(('netconststrings', names_record(zone, names)))
     for m in moves:
         if m.get('model') not in skeletons: raise LinkError('the move %s belongs to the model %s, which is not in this pack' % (m['name'], m.get('model')))
@@ -666,10 +667,15 @@ def main(argv=None):
         if o.do == 'check':
             with open(o.file, 'rb') as f: q = check(f.read())
             print('\n'.join(q) or 'right'); return 1 if q else 0
+        from bw_build_guard import assert_build_allowed
+        assert_build_allowed('Blackwing Linker')
         with open(o.materials, encoding='utf-8') as f: rows = json.load(f)['materials']
         if any('=' not in x for x in o.model): raise LinkError('--model wants name=file.cast')
         (link_exact if o.exact else link)(o.name, rows, [dict(zip(('name', 'cast'), x.split('=', 1))) for x in o.model], o.out, moves=[dict(zip(('name', 'model', 'cast'), x.split('=', 2)), scale=o.scale) for x in o.move]); return 0
     except (LinkError, W.BadZone, OSError) as e: print('NOT MADE: %s' % e); return 1
+    except Exception as e:
+        if type(e).__name__ not in ('ZoneError', 'BuildBlockedByGamingMode'): raise
+        print('NOT MADE: %s%s' % (e, '  (the lists of BO7 record types are missing: set BO7_ZONE_TABLES to their folder)' if type(e).__name__ == 'ZoneError' else '')); return 1
 
 
 if __name__ == '__main__': sys.exit(main())

@@ -83,6 +83,21 @@ class Linker(unittest.TestCase):
         with mock.patch.object(L, 'VALUES_FILE', self.d + '/none'), mock.patch.object(bw_paths, 'workbench', return_value=self.d + '/w'):
             with self.assertRaisesRegex(L.LinkError, 'learn'): L._values()
             with mock.patch.object(sys, 'frozen', True, create=True): self.assertEqual(len(L._values()), 504)
+    def test_painted_points_are_told(self):
+        a = self.model('t_a', (ball(8), 't_red')); t = L.read_cast_tree
+        def tree(path, e):
+            x = t(path, e)
+            for k in x['kids'][0]['kids']:
+                if k['id'] == L.CAST['mesh']: k['props'].pop('n', None); k['props']['c0'] = np.arange(len(np.asarray(k['props']['vp']).reshape(-1, 3)), dtype='u4')
+            return x
+        with mock.patch.object(L, 'read_cast_tree', tree): m = L.read_model(a['cast']); self.assertEqual(m['meshes'][0]['name'], 'mesh_0'); _p, rep = self.link(a)
+        self.assertEqual(rep['models'][0]['colours_left_out'], ['mesh_0']); self.assertNotIn('colours_left_out', self.link(a)[1]['models'][0])
+    def test_command_line_stops_politely(self):
+        import bw_build_guard as G, bo7_map_inspect as I, io, contextlib; a = self.model('t_a', (ball(8), 't_red')); line = ['link', '--name', 'kmod_t', '--materials', self.side, '--model', 't_a=' + a['cast'], '--out', self.d + '/cli']
+        for what in (mock.patch.object(G, 'state', return_value=dict(active=True)), mock.patch.object(I, 'Zone', side_effect=I.ZoneError('no tables'))):
+            q = io.StringIO()
+            with what, contextlib.redirect_stdout(q): self.assertEqual(L.main(line), 1)
+            self.assertRegex(q.getvalue(), 'NOT MADE: (Gaming Mode|no tables.*BO7_ZONE_TABLES)'); self.assertFalse(os.path.exists(self.d + '/cli/kmod_t.ff'))
     def test_long_move_keeps_its_time(self):
         S = [('tag_origin', -1, np.zeros(3), np.array([0, 0, 0, 1.])), ('j_a', 0, np.zeros(3), np.array([0, 0, 0, 1.]))]; a = np.arange(701) * .01; q = self.turn(a); q[::2] *= -1          # the same turns, signs up and down
         m = self.move('l', ('j_a', 'rq', range(701), q, 'absolute'), ('j_a', 'tx', [0, 350, 700], [0, 7, 0], 'absolute'), ('tag_origin', 'tx', [0], [4], 'absolute'), notes=[('fire', [350])]); d, info = L.move_record('l', L.read_move(m), S)
