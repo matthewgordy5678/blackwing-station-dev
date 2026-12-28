@@ -1661,6 +1661,7 @@ def prio_arg(s):
 
 
 def main(argv=None):
+    os.environ.setdefault('BW_MAP_LIGHT_TEAM', '0')                          # this program has a main guard: its light may use a team (0 = as many as fit), also in its workers
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument('map'); a.add_argument('--out', default=OUT); a.add_argument('--mods', default=MODS); a.add_argument('--step', choices=STEPS); a.add_argument('--again', choices=STEPS)
     a.add_argument('--look-only', action='store_true')

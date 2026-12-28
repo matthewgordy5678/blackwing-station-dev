@@ -190,11 +190,91 @@ def lift(e, g=1.0, top=.9, floor=.02):
     return e * np.maximum(((m + floor) / top).clip(max=1) ** (g - 1), 1) + floor * (m < floor) * (1 - m / floor)
 
 
+def light_team(work):
+    """how many processes may work out the light of a piece; work = places x rays. One, as before, unless the program that builds asks for more:
+    BW_MAP_LIGHT_TEAM = 0 (as many as fit) or a number. bo3_own_map.py does. A caller without a main guard would be run again in every helper.
+    Also one: the frozen program, little work, a small PC, less than 6 GB of free memory, BO7 open. The light is the same to the last bit"""
+    try:
+        n = int(os.environ.get('BW_MAP_LIGHT_TEAM', '1'))
+    except ValueError:
+        n = 1
+    if n == 1 or n < 0 or getattr(sys, 'frozen', False) or work < 600000 or os.name != 'nt':
+        return 1
+    import ctypes
+    b = ctypes.create_string_buffer(64)
+    ctypes.c_uint32.from_buffer(b).value = 64
+    free = ctypes.c_uint64.from_buffer(b, 16).value / 2 ** 30 if ctypes.windll.kernel32.GlobalMemoryStatusEx(b) else 0
+    if free < 6 or game_open():
+        return 1
+    return min(n or SEATS, SEATS, max(1, (os.cpu_count() or 4) // 3))
+
+
+SEATS = 6
+SEAT_NAME = 'Local\\BlackwingLightSeat%d'                                    # helpers on this PC, all lanes and builds together
+LOOK = 5                                                                       # seconds between two looks whether the game was opened
+
+
+def game_open():
+    """BO7 or its launcher is open. Cannot tell = yes"""
+    try:
+        import bw_batch_models
+        return bw_batch_models.game_open()
+    except Exception:
+        return True
+
+
+class Seats:
+    """as many of the SEATS as are free now, never waiting. Windows gives back the seats of a process that was ended (mutex)"""
+
+    def __init__(self, n, name=None):
+        import ctypes
+        self.k, self.v, self.held = ctypes.WinDLL('kernel32'), ctypes.c_void_p, []
+        self.k.CreateMutexW.restype = self.v
+        for i in range(SEATS):
+            if len(self.held) >= n:
+                break
+            h = self.k.CreateMutexW(None, False, (name or SEAT_NAME) % i)
+            if not h:
+                continue
+            if self.k.WaitForSingleObject(self.v(h), 0) in (0, 0x80):          # free, or left behind by an ended process
+                self.held.append(h)
+            else:
+                self.k.CloseHandle(self.v(h))
+
+    def __enter__(self):
+        return len(self.held)
+
+    def __exit__(self, *_a):
+        while self.held:
+            h = self.held.pop()
+            self.k.ReleaseMutex(self.v(h))
+            self.k.CloseHandle(self.v(h))
+
+
+MATE = None                                                                    # in a process of the team: the Light it works with
+
+
+def _mate(P, C, N, L, sky):
+    global MATE
+    if os.name == 'nt':                                                        # whatever the owner does goes first
+        import ctypes
+        k = ctypes.WinDLL('kernel32')
+        k.GetCurrentProcess.restype = ctypes.c_void_p
+        k.SetPriorityClass(ctypes.c_void_p(k.GetCurrentProcess()), 0x4000)
+    MATE = Light.__new__(Light)
+    MATE.P, MATE.C, MATE.N, MATE.L, MATE.sky, MATE.sc = P, C, N, L, sky_of(sky), Scene(P)
+
+
+def _mate_ray(a):
+    return MATE.wait_free(*a)
+
+
 class Light:
     """prepare once for a map, then ask .at(points, normals)"""
 
     def __init__(self, glb, lo, hi, rays=48, sky=(.55, .62, .75), gain=1.0, log=print, later=False):
         self.lo, self.hi, self.rays, self.sky, self.log = np.array(lo, float), np.array(hi, float), rays, sky_of(sky), log
+        self.sky_from = sky
         self.glb, self.gain, self.rng = glb, gain, np.random.default_rng(115)
         if not later:
             self.prepare()
@@ -220,22 +300,81 @@ class Light:
         """light that comes from lit walls (first 3) and from the sky (last 3)"""
         out = np.zeros((len(p), 6), np.float32)
         k = self.rays if depth == 2 else 1
+        team = light_team(len(p) * k) if depth == 2 else 1
+        if team > 1:
+            from concurrent.futures.process import BrokenProcessPool
+            before = self.rng.bit_generator.state
+            try:
+                with Seats(team) as team:
+                    if team > 1:
+                        return self.gather_team(p, n, depth, k, team)
+            except (BrokenProcessPool, OSError, MemoryError) as e:             # no more processes or memory to be had: the same light, only slower
+                self.log('the light is worked out in one process (%s)' % str(e)[:120])
+                self.rng.bit_generator.state = before
         for _ in range(k):
-            d = around(n, self.rng)
-            t, far = self.sc.hit(p + n * .6, d)
-            miss = t < 0
-            m = np.flatnonzero(miss & (d[:, 2] > -.02))
-            out[m, 3:] += self.sky(d[m])
-            i = np.flatnonzero(~miss)
-            if len(i):
-                q = p[i] + n[i] * .6 + d[i] * far[i][:, None]
-                m = self.N[t[i]]
-                m = np.where(((m * d[i]).sum(1) > 0)[:, None], -m, m)
-                e = np.hstack([self.first(q, m), np.zeros((len(i), 3))])
-                if depth > 1:
-                    e = e + self.gather(q, m, depth - 1)
-                out[i] += e * np.tile(self.C[t[i]], 2)
+            for i, e in self.wait_free(*self.throw(p, n, depth)):
+                out[i] += e
         return out / k
+
+    def gather_team(self, p, n, depth, k, team):
+        """Only this process draws random numbers, in the old order: a ray, then the rays that go on from where it hit. Everything else about a ray
+        needs no other ray, so it is worked out beside the others and added in the old order. If the game is opened the helpers go and this process
+        does the rest alone, as before"""
+        from collections import deque
+        from concurrent.futures import ProcessPoolExecutor
+        out, left = np.zeros((len(p), 6), np.float32), deque()
+        ex = ProcessPoolExecutor(team, initializer=_mate, initargs=(self.P, self.C, self.N, self.L, self.sky_from))
+        seen, r = time.time(), 0
+
+        def add(most):
+            while len(left) > most:
+                for i, e in left.popleft().result():
+                    out[i] += e
+        try:
+            while r < k:
+                if time.time() - seen > LOOK:
+                    if game_open():
+                        self.log('BO7 or its launcher was opened: the light goes on in one process')
+                        break
+                    seen = time.time()
+                left.append(ex.submit(_mate_ray, self.throw(p, n, depth)))
+                r += 1
+                add(team + 1)
+            add(0)
+        finally:
+            ex.shutdown(wait=True, cancel_futures=True)
+        for _ in range(r, k):
+            for i, e in self.wait_free(*self.throw(p, n, depth)):
+                out[i] += e
+        return out / k
+
+    def throw(self, p, n, depth):
+        """one ray out of every place, and all random numbers that belong to it: -> the arguments of wait_free()"""
+        d = around(n, self.rng)
+        t, far = self.sc.hit(p + n * .6, d)
+        i = np.flatnonzero(t >= 0)
+        q = m = more = None
+        if len(i):
+            q = p[i] + n[i] * .6 + d[i] * far[i][:, None]
+            m = self.N[t[i]]
+            m = np.where(((m * d[i]).sum(1) > 0)[:, None], -m, m)
+            if depth > 1:
+                more = self.throw(q, m, depth - 1)
+        return d, t, i, q, m, more
+
+    def wait_free(self, d, t, i, q, m, more):
+        """the light one ray brings, without random numbers: -> [(places, light), ..] to add in this order"""
+        s = np.flatnonzero((t < 0) & (d[:, 2] > -.02))
+        got = [(s, np.hstack([np.zeros((len(s), 3), np.float32), self.sky(d[s])]))]
+        if len(i):
+            e = np.hstack([self.first(q, m), np.zeros((len(i), 3))])
+            if more is not None:
+                g = np.zeros((len(i), 6), np.float32)
+                for j, x in self.wait_free(*more):
+                    g[j] += x
+                e = e + g / 1
+            got.append((i, e * np.tile(self.C[t[i]], 2)))
+        return got
 
     def palette(self, E, w, colors=32):
         """the colours of light that are used most: (colors, 3). E = light, w = how big each place is"""
