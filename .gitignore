@@ -47,3 +47,4 @@ tools_src/data/menu_parts/
 # Third-party downloads
 tools_dl/
 tools_exe/acts/
+bw_linker_values.bin
