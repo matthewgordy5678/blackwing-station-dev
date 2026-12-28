@@ -1,14 +1,20 @@
 {
   "id": "visual_fidelity",
   "name": "Blackwing Visual Fidelity",
+  "exe_name": "Blackwing Visual Fidelity",
+  "icon": "tools\\blackwing_control_panel.ico",
   "script": "tools\\bw_visual_fidelity.pyw",
   "category": "test",
-  "description": "Compare matched reference and converted screenshots. Writes JSON metrics and a difference heatmap; offline visual QA only, not native BO7 certification.",
+  "description": "Compare images, folders or recorded map views. Find missing captures, camera mismatches, color and cutout changes. Review offline in the app or a browser.",
+  "guide": "docs/VISUAL_FIDELITY.md",
   "helpers": [
     "bw_visual_fidelity.py",
+    "bw_visual_batch.py",
+    "bw_visual_review.py",
     "tools\\bw_target.py",
     "tools\\asset_loading_backends.py"
   ],
+  "data_files": ["data/visual_qa/capture_metadata_v2.json"],
   "tests": "tools\\tests\\test_bw_visual_fidelity.py",
   "needs": "Python 3.12 + numpy + Pillow",
   "cod_targets": [
@@ -27,8 +33,9 @@
   "supports_clipboard": false,
   "kronos_optional": true,
   "online_offline_status": {
-    "offline": "implemented_local_matched_render_comparison",
-    "online_browser": "not_implemented",
+    "offline": "image_pair_folder_and_capture_set_comparison",
+    "offline_browser": "portable_review_html_with_relative_heatmaps",
+    "online_browser": "not_deployed",
     "cloud_replication_verified": false,
     "native_bo7_runtime_verified": false
   }
