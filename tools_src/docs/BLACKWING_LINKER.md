@@ -33,6 +33,7 @@ Effects, collision, worlds, moves that change size. Colours painted on the point
 - Every pack is read again by a second reader and compared with the source (triangles, places, directions, picture places, bone strengths) before it gets its name.
 - Against packs of the old linker (Thunder Gun, alien scout): all materials, model headers, bone names and the name list are equal. Bone turns are equal except for the sign, which means the same turn. Places differ by rounding only.
 - Neighbouring triangles are grouped more tightly than by the old linker: the boxes of the groups are 0.28 to 0.96 of the old size on every bigger surface, a little bigger (1.15) on one small one. The game can skip more of what is not seen; the gain in fps is not measured.
+- Moves: a one-frame and a relative move are the same as from the old linker byte for byte, apart from the name. All 16 alien moves are right at every frame. The old linker refuses more than 256 frames, markers and layers that are added on top; ours takes the first two (markers are only named).
 - 46 Toontown models in one pack: 2.6 s.
 - Tests: `py -3.12 -m unittest tools.tests.test_bw_linker`
 

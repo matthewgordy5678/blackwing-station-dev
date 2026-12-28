@@ -431,12 +431,13 @@ def move_record(name, move, skeleton, scale=1., flags=0x4000000A):
         data.append(np.clip(np.rint(np.divide(v - lo, size, out=np.zeros_like(v), where=size > 0)), 0, 65535).astype('<u2').tobytes())
     for n, v in stay: small.append(n); floats += v.tolist()
     small += zero; times = np.concatenate(times) if times else np.zeros(0, np.int64); pad = lambda b: b + bytes(-len(b) % 4)
-    parts = {0: pad(times.astype('u1').tobytes()), 1: pad(np.array(small, '<i2').tobytes()), 2: np.array(floats, '<f4').tobytes(), 3: pad(b''.join(data)), 7: b'', 13: b''.join(struct.pack('<Q', bone_id(skeleton[i][0])) for i in order) + bytes(4)}
+    parts = {0: pad(times.astype('u1').tobytes()), 1: pad(np.array(small, '<i2').tobytes()), 2: np.array(floats, '<f4').tobytes(), 3: pad(b''.join(data)), 7: b'', 13: b''.join(struct.pack('<Q', bone_id(skeleton[i][0])) for i in order)}
+    parts[13] += bytes(-sum(len(b) for b in parts.values()) % 8)          # the whole ends on 8
     at, head = 160, [0xFFFFFFFF] * 40
     for k, b in parts.items(): head[k] = at; at += len(b)
     head[7] = head[13]; head[16] = at; head[17] = head[19] = head[22] = 0; body = struct.pack('<40I', *head) + b''.join(parts.values()); nbytes = sum(len(b) for b in data) // 2; P = HERE_PTR
     counts = (len(none), 0, len(moving), 0, len(fixed), 0, len(run), len(stay), len(zero), len(rows))
-    rec = struct.pack('<QIIIffIHHHH', asset_id(name), len(times), len(small), len(floats), move['rate'], move['rate'] / max(1, last), nbytes, 0, 0, 0, last) + bytes(4) + struct.pack('<10H', *counts) + bytes((move['loop'], 0, 1, 3, 3, 0, 0, 0))
+    rec = struct.pack('<QIIIffIHHHH', asset_id(name), len(times), len(small), len(floats), move['rate'], move['rate'] / last if last else 0., nbytes, 0, 0, 0, last) + bytes(4) + struct.pack('<10H', *counts) + bytes((move['loop'], 0, 1, 3, 3, 0, 0, 0))
     rec += struct.pack('<QHBBII', 0, 0, 1, 0, flags, len(body)) + bytes(4) + struct.pack('<QQQQ', 0, P, 0, 0) + struct.pack('<QIIQ', P, len(body), 0x80000000, len(body)) + body
     return rec, dict(name=name, hash='%016x' % asset_id(name), frames=last + 1, rate=move['rate'], looping=move['loop'], bones=len(rows), excludedBones=left, notes=[n for _f, n in move['notes']], bytes=len(rec), **({'source_frames': move['source_frames']} if 'source_frames' in move else {}))
 
@@ -585,7 +586,7 @@ def _read_moves(d):
 def _check_move(m, d, skeleton, scale):
     """the record against the source at every frame -> problems"""
     src = short(read_move(m['cast'])); h, got = _read_moves(d); out = []; every = np.arange(src['last'] + 1); left, rows = _tracks(src, skeleton, scale)
-    if h['last'] != src['last'] or abs(h['rate'] - src['rate']) > 1e-3 or abs(h['freq'] * max(1, h['last']) - h['rate']) > 1e-2 or h['loop'] != src['loop']: out.append('%s: length or speed is wrong' % m['name'])
+    if h['last'] != src['last'] or abs(h['rate'] - src['rate']) > 1e-3 or abs(h['freq'] * h['last'] - (h['rate'] if h['last'] else 0)) > 1e-2 or h['loop'] != src['loop']: out.append('%s: length or speed is wrong' % m['name'])
     if len(rows) != len(got): out.append('%s: %d of %d bones' % (m['name'], len(got), len(rows)))
     many = lambda f, v: np.stack([np.interp(every, f, v[:, a]) for a in range(v.shape[1])], 1)
     for i, rot, sh in rows:
