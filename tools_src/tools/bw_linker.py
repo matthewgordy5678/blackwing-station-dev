@@ -4,8 +4,8 @@ r"""bw_linker.py: the Blackwing Linker. Our own code turns models (.cast) and pi
     py -3.12 tools\bw_linker.py check my.ff
     import bw_linker; bw_linker.linker_build(None, None, zone, materials_json, [{'name':..., 'cast':...}], build_folder)     same call as custom_ff_core.linker_build
 
-What it makes: pictures (BC3), plain and glowing materials, models with one bone or a whole skeleton, the list that makes the models known to BO7.
-What it does not make: animations, effects, collision, worlds. It says so instead of leaving something out.
+What it makes: pictures (BC3), plain and glowing materials, models with one bone or a whole skeleton, their moves, the list that makes the models known to BO7.
+What it does not make: effects, collision, worlds. It says so instead of leaving something out.
 The whole pack is made in one pass in memory, so the time grows with the size and not with the number of models times the size.
 Every pack is opened again with a second reader and compared with the source before it gets its final name.
 The format was read from packs made for our own models. No code or file of another linker is in here; the settings BO7 uses for a solid lit
@@ -19,11 +19,11 @@ import bo7_ff_writer as W
 import bw_bc7 as B
 from bw_cast_tree import read_cast_tree
 
-VERSION = '1.0'; STATUS = 'tested on files, never played in BO7'
+VERSION = '1.1'; STATUS = 'tested on files, never played in BO7'
 U64 = (1 << 64) - 1; TOP = 1 << 63; HERE_PTR = 0x7000000000000000; KEY = 0x0C0DE00000000000
 M21 = (1 << 21) - 1
-TYPE = dict(image=0xB35135FA, material=0xD2E4D060, xmodelsurfs=0xC69EB639, xmodel=0xDDC67364, netconststrings=0xBA632397)
-CAST = dict(model=0x6C646F6D, mesh=0x6873656D, material=0x6C74616D, skeleton=0x6C656B73, bone=0x656E6F62)
+TYPE = dict(image=0xB35135FA, material=0xD2E4D060, xmodelsurfs=0xC69EB639, xmodel=0xDDC67364, netconststrings=0xBA632397, xanim=0x622D3EBE)
+CAST = dict(model=0x6C646F6D, mesh=0x6873656D, material=0x6C74616D, skeleton=0x6C656B73, bone=0x656E6F62, anim=0x6D696E61, curve=0x76727563, note=0x66746F6E)
 MAX_VERTS, MAX_FACES, CLUSTER, LOCALS = 6000, 8000, 64, 128          # BO7 draws points numbered 8192 and up in the wrong place; a cluster is always 64 triangles
 
 BIGGEST = 236 << 20
@@ -123,10 +123,16 @@ def learn(ff, to=None):
 
 
 def _values():
-    try:
-        with open(VALUES_FILE, 'rb') as f: v = f.read()
-    except OSError: v = b''
-    if len(v) != 504: raise LinkError('the material settings are not on this PC yet. Take them once from a pack that has a plain solid model:  bw_linker.py learn some.ff')
+    places = [VALUES_FILE]
+    if getattr(sys, 'frozen', False):          # a program file carries no copy: the one in the project on this PC counts
+        try: import bw_paths; places.append(os.path.join(bw_paths.workbench() or '', 'tools', 'bw_linker_values.bin'))
+        except ImportError: pass
+    for p in places:
+        try:
+            with open(p, 'rb') as f: v = f.read()
+        except OSError: v = b''
+        if len(v) == 504: break
+    else: raise LinkError('the material settings are not on this PC yet. Take them once from a pack that has a plain solid model:  bw_linker.py learn some.ff')
     return v
 
 
@@ -336,6 +342,105 @@ def model_records(name, m, key, materials):
     return surfs, rec, dict(name=name, surfaces=n, bones=nb, triangles=int(sum(len(s['f']) for s in m['meshes'])), points=int(sum(struct.unpack_from('<H', h, 2)[0] for h in heads)))
 
 
+# ------------------------------------------------------------------------------ moves
+def read_move(path):
+    """a .cast animation -> dict(rate, loop, last, bones {bone: {'rq' 'tx' 'ty' 'tz': (frames, values, mode)}}, notes [(frame, name)])"""
+    root = read_cast_tree(path, LinkError); a = [k for k in root['kids'] if k['id'] == CAST['anim']]
+    if len(a) != 1: raise LinkError('%s holds %d animations, one is needed' % (path, len(a)))
+    p = a[0]['props']; rate = float(np.asarray(p.get('fr', [30.])).reshape(-1)[0]); bones, notes, last = {}, [], 0
+    if not 0 < rate <= 1000: raise LinkError('%s: %g pictures a second' % (path, rate))
+    for k in a[0]['kids']:
+        q = k['props']; kb = np.asarray(q.get('kb', []), np.int64).reshape(-1)
+        if k['id'] == CAST['note']: notes += [(int(f), q['n']) for f in kb]; last = max([last, *kb.tolist()]); continue
+        if k['id'] != CAST['curve']: continue
+        if q['kp'] in ('sx', 'sy', 'sz') and np.allclose(q['kv'], 1, atol=1e-4): continue
+        if q['kp'] not in ('rq', 'tx', 'ty', 'tz'): raise LinkError('%s: %s changes %s, only turning and moving can be made' % (path, q['nn'], q['kp']))
+        v = np.asarray(q['kv'], np.float64)
+        if not len(kb) or len(v) != len(kb) or (np.diff(kb) <= 0).any() or not np.isfinite(v).all(): raise LinkError('%s: the keys of %s %s are broken' % (path, q['nn'], q['kp']))
+        if q.get('m', 'absolute') not in ('absolute', 'relative'): raise LinkError('%s: %s is a move of the kind "%s", only whole moves can be made' % (path, q['nn'], q['m']))
+        bones.setdefault(q['nn'], {})[q['kp']] = (kb, v, q.get('m', 'absolute')); last = max(last, int(kb[-1]))
+    if not bones: raise LinkError('%s moves no bone' % path)
+    if last > 0xFFFE: raise LinkError('%s has %d frames' % (path, last + 1))
+    return dict(rate=rate, loop=bool(np.asarray(p.get('lo', [0])).reshape(-1)[0]), last=last, bones=bones, notes=sorted(notes))
+
+
+def short(move, most=255):
+    """a move of more than 256 frames -> the same move, just as long in seconds, on 256 frames: the place in the pack for a frame number is one byte"""
+    last = move['last']
+    if last <= most: return move
+    k = last / most; every = np.arange(most + 1); bones = {}
+    for bone, c in move['bones'].items():
+        bones[bone] = {}
+        for kind, (f, v, mode) in c.items():
+            if len(f) > 1:
+                g = every[np.unique(np.clip([np.floor(f[0] / k), np.ceil(f[-1] / k)], 0, most).astype(int))]; g = np.arange(g[0], g[-1] + 1)
+                if kind == 'rq':
+                    v = v * np.where(np.concatenate([[1], np.cumprod(np.where((v[1:] * v[:-1]).sum(1) < 0, -1, 1))]) < 0, -1, 1)[:, None]          # neighbours on the same side, or the middle of two is nonsense
+                    v = np.stack([np.interp(g * k, f, v[:, a]) for a in range(4)], 1)
+                else: v = np.interp(g * k, f, v)
+                f = g
+            else: f = np.rint(f / k).astype(np.int64)
+            bones[bone][kind] = f, v, mode
+    return dict(move, last=most, rate=move['rate'] / k, bones=bones, notes=[(int(round(f / k)), n) for f, n in move['notes']], source_frames=last + 1)
+
+
+def _tracks(move, skeleton, scale):
+    """-> (names of bones that are not in the model, [(bone number, turns (frames, values) or None, shifts (frames, values) or None)]). A shift is counted from the bone's own place in the model"""
+    at = {b[0]: i for i, b in enumerate(skeleton)}; low = {b[0].lower(): i for i, b in enumerate(skeleton)}; out, rows = [], []
+    for name, c in move['bones'].items():
+        i = at.get(name, low.get(name.lower()))
+        if i is None: out.append(name); continue
+        rot = shift = None
+        if 'rq' in c:
+            f, v, mode = c['rq']; ln = np.linalg.norm(v, axis=1)
+            if ln.min() < 1e-6: raise LinkError('%s: a turn of %s is empty' % (move.get('name', ''), name))
+            v = v / ln[:, None]
+            if mode == 'relative': b = skeleton[i][3] / np.linalg.norm(skeleton[i][3]); v = np.array([_qmul(b, x) for x in v])
+            rot = f, v
+        have = [(a, c[k]) for a, k in enumerate(('tx', 'ty', 'tz')) if k in c]
+        if have:
+            f = np.unique(np.concatenate([x[0] for _a, x in have])); v = np.zeros((len(f), 3))
+            for a, (kb, kv, mode) in have: v[:, a] = (np.interp(f, kb, kv) - (skeleton[i][2][a] if mode == 'absolute' else 0)) * scale
+            shift = f, v
+        rows.append((i, rot, shift))
+    if not rows: raise LinkError('no bone of the move is in the model')
+    return out, sorted(rows, key=lambda x: x[0])
+
+
+def move_record(name, move, skeleton, scale=1., flags=0x4000000A):
+    """-> (the record of one move, facts). Turns are kept as four 16 bit numbers, shifts as 16 bit steps between the smallest and the biggest one"""
+    move = short(move); left, rows = _tracks(move, skeleton, scale); last = move['last']
+    turn = lambda v: np.clip(np.rint(v * 32767), -32768, 32767).astype(np.int64); rest = np.array([0, 0, 0, 32767]); none, moving, fixed = [], [], []
+    for i, rot, _s in rows:
+        q = turn(rot[1]) if rot else rest[None]
+        if len(q) > 1 and np.abs(q - q[0]).max() <= 1: q = q[:1]          # one step of 32767 = 0.003 degrees
+        if len(q) > 1: moving.append((i, rot[0], q))
+        elif np.abs(q[0][:3]).max() == 0: none.append((i,))
+        else: fixed.append((i, q[0]))
+    order = [x[0] for x in none + moving + fixed]; number = {b: n for n, b in enumerate(order)}; run, stay, zero = [], [], []
+    for i, _r, s in rows:
+        n = number[i]; v = s[1] if s else np.zeros((1, 3))
+        if np.ptp(v, axis=0).max() > 1e-5: run.append((n, s[0], v))
+        elif np.abs(v[0]).max() < 1e-5: zero.append(n)
+        else: stay.append((n, v[0]))
+    run.sort(key=lambda x: x[0]); stay.sort(key=lambda x: x[0]); zero.sort(); times, small, floats, data = [], [len(q) - 1 for _i, _f, q in moving], [], []
+    for _i, f, q in moving: times.append(f); data.append(q.astype('<i2').tobytes())
+    for _i, q in fixed: small += q.tolist()
+    for n, f, v in run:
+        lo, size = v.min(0).astype(np.float32), (np.ptp(v, axis=0) / 65535).astype(np.float32); times.append(f); small += [n, len(f) - 1]; floats += [*lo, *size]
+        data.append(np.clip(np.rint(np.divide(v - lo, size, out=np.zeros_like(v), where=size > 0)), 0, 65535).astype('<u2').tobytes())
+    for n, v in stay: small.append(n); floats += v.tolist()
+    small += zero; times = np.concatenate(times) if times else np.zeros(0, np.int64); pad = lambda b: b + bytes(-len(b) % 4)
+    parts = {0: pad(times.astype('u1').tobytes()), 1: pad(np.array(small, '<i2').tobytes()), 2: np.array(floats, '<f4').tobytes(), 3: pad(b''.join(data)), 7: b'', 13: b''.join(struct.pack('<Q', bone_id(skeleton[i][0])) for i in order) + bytes(4)}
+    at, head = 160, [0xFFFFFFFF] * 40
+    for k, b in parts.items(): head[k] = at; at += len(b)
+    head[7] = head[13]; head[16] = at; head[17] = head[19] = head[22] = 0; body = struct.pack('<40I', *head) + b''.join(parts.values()); nbytes = sum(len(b) for b in data) // 2; P = HERE_PTR
+    counts = (len(none), 0, len(moving), 0, len(fixed), 0, len(run), len(stay), len(zero), len(rows))
+    rec = struct.pack('<QIIIffIHHHH', asset_id(name), len(times), len(small), len(floats), move['rate'], move['rate'] / max(1, last), nbytes, 0, 0, 0, last) + bytes(4) + struct.pack('<10H', *counts) + bytes((move['loop'], 0, 1, 3, 3, 0, 0, 0))
+    rec += struct.pack('<QHBBII', 0, 0, 1, 0, flags, len(body)) + bytes(4) + struct.pack('<QQQQ', 0, P, 0, 0) + struct.pack('<QIIQ', P, len(body), 0x80000000, len(body)) + body
+    return rec, dict(name=name, hash='%016x' % asset_id(name), frames=last + 1, rate=move['rate'], looping=move['loop'], bones=len(rows), excludedBones=left, notes=[n for _f, n in move['notes']], bytes=len(rec), **({'source_frames': move['source_frames']} if 'source_frames' in move else {}))
+
+
 # ------------------------------------------------------------------------------ the pack
 _HEAD = struct.pack('<8s5I', b'IWffa100', 0x19, 1, 0x40001, 0, 0) + bytes.fromhex('83ba671483bae70f83ba9407055adda73657003f') + bytes(8)
 ROOM = [0, 57246134, 96796566, 54963954, 0, 0, 0, 0, 0, 0, 65536, 54469094, 0, 0, 0, 125663043]       # memory BO7 sets aside for the pack, the values of every pack that ever loaded for us
@@ -358,23 +463,58 @@ def assemble(assets, names):
     return b + b''.join(struct.pack('<IIQ', TYPE[t], 0, U64) for t, _r in assets) + b''.join(bytes(r) for _t, r in assets)
 
 
-def names_record(zone, names):
-    return struct.pack('<QIBBHIIIIQ', asset_id('blackwing_names_' + zone), 0, 1, 0, 0, 0, len(names), 0xFFFFFFFF, 0, HERE_PTR) + struct.pack('<Q', HERE_PTR) * len(names) + b''.join(x.encode('ascii') + b'\0' for x in names)
+def names_record(zone, names, kind=0):
+    """a list of names scripts may ask for: kind 0 = models, 16 = moves (these are sorted in every list of BO7)"""
+    names = sorted(names) if kind else names
+    return struct.pack('<QIBBHIIIIQ', asset_id('blackwing_names_%s%s' % (zone, '_%d' % kind if kind else '')), kind, 1, 0, 0, 0, len(names), 0xFFFFFFFF, 0, HERE_PTR) + struct.pack('<Q', HERE_PTR) * len(names) + b''.join(x.encode('ascii') + b'\0' for x in names)
 
 
 def _good_name(x, what, most):
     if not x or len(x) > most or not all(c.isascii() and (c.isalnum() or c in '_-') for c in x) or x != x.lower() and what == 'model': raise LinkError('%s name "%s": small letters, digits, _ and -, at most %d signs' % (what, x, most))
 
 
-def link(zone, rows, models, out, patch=None, log=print):
-    """zone name, rows of materials.json, models [{'name', 'cast'}] -> (path of the .ff, report). patch(material name, its bytes) may change values, not the size"""
+def look_of(row):
+    """a row of materials.json -> bw_as_is.Look: real metal, gloss and holes, pictures in their own size"""
+    import bw_as_is as A
+    k = A.from_row(row); a = row.get('alpha', 'opaque'); ways = dict(opaque='no', cut='cut', cutout='cut', cut2='cut2', glass='glass', soft='soft', blend='soft')
+    if a not in ways: raise LinkError('%s: see-through kind "%s" is not known (%s)' % (row['name'], a, ', '.join(ways)))
+    k.holes = 'cut2' if ways[a] == 'cut' and row.get('two_sided') else ways[a]; q = row.get('alpha_map'); k.alpha = q.get('path') if isinstance(q, dict) else q; return k
+
+
+def link_exact(zone, rows, models, out, patch=None, log=print, **more):
+    """like link, then bw_as_is gives every material its real metal, gloss, picture sizes and holes. Nobody has seen holes, glass or soft pictures on our models in BO7 yet"""
+    try: import bw_as_is as A
+    except ImportError as e: raise LinkError('real metal and see-through materials need bw_as_is.py and what it uses (%s)' % e)
+    from PIL import Image
+    looks = {r['name']: look_of(r) for r in rows}; d = os.path.join(out, 'stand_ins'); os.makedirs(d, exist_ok=True); small = []
+    for k, c in dict(albedo=(128, 128, 128, 255), emissive=(0, 0, 0, 255)).items(): Image.new('RGBA', (16, 16), c).save(os.path.join(d, k + '.png'))
+    for r in rows: small.append({'name': r['name'], **{k: {'path': os.path.join(d, k + '.png')} for k in ('albedo', 'emissive') if k == 'albedo' or r.get(k)}})
+    path, rep = link(zone, small, models, out, patch, lambda *a: None, **more); was = os.environ.get('BW_AS_IS_HOLES'); see = sorted({k.holes for k in looks.values()} - {'no'})
+    try:
+        if see: os.environ['BW_AS_IS_HOLES'] = 'on'
+        A.finish(path, path, looks, log)
+    finally:
+        os.environ.pop('BW_AS_IS_HOLES', None) if was is None else os.environ.__setitem__('BW_AS_IS_HOLES', was)
+    with open(path, 'rb') as f: ff = f.read()
+    bad = check(ff, zone, None, models, more.get('moves'))
+    if bad: os.replace(path, path + '.bad'); raise LinkError('the finished pack does not pass its own check: ' + '; '.join(bad[:5]))
+    rep.update(bytes=len(ff), sha256=hashlib.sha256(ff).hexdigest(), look='exact', see_through=see)
+    with open(os.path.join(out, 'link_report.json'), 'w', encoding='utf-8') as f: json.dump(rep, f, indent=1)
+    log('  %s: %.1f MB with real metal and gloss%s, compared with the source again: right' % (zone + '.ff', len(ff) / 1e6, ', see-through: ' + ', '.join(see) if see else '')); return path, rep
+
+
+def link(zone, rows, models, out, patch=None, log=print, moves=None, move_flags=0x4000000A):
+    """zone name, rows of materials.json, models [{'name', 'cast'}] -> (path of the .ff, report). patch(material name, its bytes) may change values, not the size.
+    moves [{'name', 'cast', 'model': name of the model whose bones move, 'scale': 1}]: scripts play them by name (scriptmodelplayanim). Not proven in BO7; move_flags: BO7 keeps almost all of its own moves outside the pack, ours lie inside"""
     t0 = time.time(); _good_name(zone, 'pack', 63); seen = set()
     for m in models: _good_name(m['name'], 'model', 63)
-    for x in [m['name'] for m in models] + [r['name'] for r in rows]:
+    moves = moves or []
+    for m in moves: _good_name(m['name'], 'move', 63)
+    for x in [m['name'] for m in models] + [r['name'] for r in rows] + [m['name'] for m in moves]:
         if x.lower() in seen: raise LinkError('the name %s is there twice' % x)
         seen.add(x.lower())
     if not models: raise LinkError('no models to link')
-    assets, have, ids, pics, recs = [], {}, {}, 0, []
+    assets, have, ids, pics, recs, skeletons, did = [], {}, {}, 0, [], {}, []
     for r in rows:
         q = [None, None, None]
         for i, (end, a, colour) in enumerate(material_pictures(r)):
@@ -387,13 +527,19 @@ def link(zone, rows, models, out, patch=None, log=print):
         assets.append(('material', bytes(b))); ids[r['name']] = 1
     log('  %d materials, %d different pictures, %.1f MB' % (len(rows), len(have), pics / 1e6))
     for i, m in enumerate(models, 1):
-        s, x, info = model_records(m['name'], read_model(m['cast']), i, ids); assets += [('xmodelsurfs', s), ('xmodel', x)]; recs.append(info); log('  model %d/%d %s: %d triangles, %d surfaces, %d bones' % (i, len(models), m['name'], info['triangles'], info['surfaces'], info['bones']))
-    names = [m['name'] for m in models]; assets.append(('netconststrings', names_record(zone, names))); raw = assemble(assets, names); ff = container(raw, zone); os.makedirs(out, exist_ok=True); path = os.path.join(out, zone + '.ff'); tmp = path + '.part'
-    problems = check(ff, zone, raw, models)
+        skeletons[m['name']] = read_model(m['cast']); s, x, info = model_records(m['name'], skeletons[m['name']], i, ids); assets += [('xmodelsurfs', s), ('xmodel', x)]; recs.append(info); log('  model %d/%d %s: %d triangles, %d surfaces, %d bones' % (i, len(models), m['name'], info['triangles'], info['surfaces'], info['bones']))
+    names = [m['name'] for m in models]; assets.append(('netconststrings', names_record(zone, names)))
+    for m in moves:
+        if m.get('model') not in skeletons: raise LinkError('the move %s belongs to the model %s, which is not in this pack' % (m['name'], m.get('model')))
+        d, info = move_record(m['name'], read_move(m['cast']), skeletons[m['model']]['bones'], m.get('scale', 1.), move_flags); assets.append(('xanim', d)); did.append(dict(info, model=m['model']))
+        log('  move %s: %d frames, %d bones%s' % (m['name'], info['frames'], info['bones'], ', left out: ' + ', '.join(info['excludedBones'][:6]) if info['excludedBones'] else ''))
+    if moves: assets.append(('netconststrings', names_record(zone, [m['name'] for m in moves], 16)))
+    raw = assemble(assets, names); ff = container(raw, zone); os.makedirs(out, exist_ok=True); path = os.path.join(out, zone + '.ff'); tmp = path + '.part'
+    problems = check(ff, zone, raw, models, moves)
     if len(ff) > BIGGEST: log('  NOTE: %d MB. The biggest pack that ever ran in BO7 had %d MB: better split it' % (len(ff) >> 20, BIGGEST >> 20))
     if problems: raise LinkError('the finished pack does not pass its own check: ' + '; '.join(problems[:5]))
     with open(tmp, 'wb') as f: f.write(ff)
-    os.replace(tmp, path); rep = dict(linker='Blackwing Linker ' + VERSION, status=STATUS, zone=zone, bytes=len(ff), sha256=hashlib.sha256(ff).hexdigest(), assets=len(assets), materials=len(rows), pictures=len(have), models=recs, seconds=round(time.time() - t0, 2), checked=True)
+    os.replace(tmp, path); rep = dict(linker='Blackwing Linker ' + VERSION, status=STATUS, zone=zone, bytes=len(ff), sha256=hashlib.sha256(ff).hexdigest(), assets=len(assets), materials=len(rows), pictures=len(have), models=recs, moves=did, seconds=round(time.time() - t0, 2), checked=True)
     with open(os.path.join(out, 'link_report.json'), 'w', encoding='utf-8') as f: json.dump(rep, f, indent=1)
     log('  %s: %.1f MB in %.1f s, opened again and compared with the source: right' % (zone + '.ff', len(ff) / 1e6, rep['seconds'])); return path, rep
 
@@ -416,7 +562,41 @@ def _surfaces(d):
         yield dict(P=P, F=F, uv=np.frombuffer(b, '<f2', nv * 2, o[1]).reshape(-1, 2).astype(float), frame=unframe(np.frombuffer(b, '<u4', nv, o[2])), weights=W_, step=2 * (scale if scale > 0 else box[3:].max()) / M21, nv=nv, nt=nt, nc=nc, counts=cnt, ends=v == nv and at == len(w))
 
 
-def check(ff, zone=None, raw=None, models=None):
+def _read_moves(d):
+    """the record of a move -> (header facts, {bone id: (frames, turns, frames, shifts)}), read by the counts in the record and not by what the writer knew"""
+    n = struct.unpack_from('<10H', d, 0x2C); last = struct.unpack_from('<H', d, 0x26)[0]; rate, freq = struct.unpack_from('<2f', d, 0x14); b = d[0x98:0x98 + struct.unpack_from('<I', d, 0x88)[0]]; at = np.frombuffer(b, '<u4', 40)
+    times = np.frombuffer(b[at[0]:at[1]], 'u1').astype(int); small = np.frombuffer(b[at[1]:at[2]], '<i2').astype(int); fl = np.frombuffer(b[at[2]:at[3]], '<f4').astype(float); data = np.frombuffer(b[at[3]:at[7]], '<u2'); ids = np.frombuffer(b, '<u8', n[9], at[13]).tolist()
+    none, _a, mv, _b, fx, _c, run, stay, zero, total = n; rot, sh, ti, di = {}, {}, 0, 0
+    if none + mv + fx != total or run + stay + zero != total or _a or _b or _c: raise LinkError('a move counts its bones wrong')
+    for i in range(none): rot[i] = [0], np.array([[0, 0, 0, 1.]])
+    for i in range(mv): c = small[i] + 1; rot[none + i] = times[ti:ti + c], data[di:di + 4 * c].astype(np.int16).reshape(-1, 4) / 32767; ti += c; di += 4 * c
+    s = small[mv:]
+    for i in range(fx): rot[none + mv + i] = [0], s[4 * i:4 * i + 4][None] / 32767
+    s = s[4 * fx:]
+    for i in range(run): k, c = s[2 * i], s[2 * i + 1] + 1; q = fl[6 * i:6 * i + 6]; sh[k] = times[ti:ti + c], q[:3] + q[3:] * data[di:di + 3 * c].reshape(-1, 3); ti += c; di += 3 * c
+    s, fl = s[2 * run:], fl[6 * run:]
+    for i in range(stay): sh[s[i]] = [0], fl[3 * i:3 * i + 3][None]
+    for i in range(zero): sh[s[stay + i]] = [0], np.zeros((1, 3))
+    if sorted(sh) != list(range(total)): raise LinkError('a move forgets a bone')
+    return dict(last=last, rate=rate, freq=freq, loop=d[0x40] & 1), {ids[i]: (*rot[i], *sh[i]) for i in range(total)}
+
+
+def _check_move(m, d, skeleton, scale):
+    """the record against the source at every frame -> problems"""
+    src = short(read_move(m['cast'])); h, got = _read_moves(d); out = []; every = np.arange(src['last'] + 1); left, rows = _tracks(src, skeleton, scale)
+    if h['last'] != src['last'] or abs(h['rate'] - src['rate']) > 1e-3 or abs(h['freq'] * max(1, h['last']) - h['rate']) > 1e-2 or h['loop'] != src['loop']: out.append('%s: length or speed is wrong' % m['name'])
+    if len(rows) != len(got): out.append('%s: %d of %d bones' % (m['name'], len(got), len(rows)))
+    many = lambda f, v: np.stack([np.interp(every, f, v[:, a]) for a in range(v.shape[1])], 1)
+    for i, rot, sh in rows:
+        g = got.get(bone_id(skeleton[i][0]))
+        if g is None: out.append('%s: %s is missing' % (m['name'], skeleton[i][0])); continue
+        if rot and np.abs(many(g[0], g[1]) - many(*rot)).max() > 8e-5: out.append('%s: %s turns wrong' % (m['name'], skeleton[i][0]))
+        w = many(*sh) if sh else np.zeros((1, 3)); e = max(2e-4, np.ptp(w, axis=0).max() / 60000)
+        if np.abs(many(g[2], g[3]) - w).max() > e: out.append('%s: %s moves wrong' % (m['name'], skeleton[i][0]))
+    return out
+
+
+def check(ff, zone=None, raw=None, models=None, moves=None):
     """-> list of problems, empty = right. With models the triangles, places, directions and bones are compared with the .cast files"""
     import bo7_map_inspect as I
     out = []; c, facts = W.verify(ff); out += ['container: ' + k for k, v in c.items() if not v]
@@ -430,6 +610,10 @@ def check(ff, zone=None, raw=None, models=None):
     for a in z.of('material'):
         if len(set(struct.unpack_from('<2Q', got, a['offset'] + 0xB8)) & {0}) or any(('image', x & ~TOP) not in known for x in struct.unpack_from('<2Q', got, a['offset'] + 0xB8)): out.append('material %016x misses a picture' % a['name'])
     if models is None: return out
+    by = {a['name'] & ~TOP: a for a in z.of('xanim')}; lists = [got[a['offset']:a['offset'] + a['size']] for a in z.of('netconststrings')]; told = [d[40 + 8 * struct.unpack_from('<I', d, 20)[0]:].split(b'\0')[:-1] for d in lists if struct.unpack_from('<I', d, 8)[0] == 16]; cast = {m['name']: m['cast'] for m in models}
+    if moves and told != [sorted(m['name'].encode() for m in moves)]: out.append('the list of the moves is wrong')
+    for m in moves or []:
+        a = by.get(asset_id(m['name'])); out += _check_move(m, bytes(got[a['offset']:a['offset'] + a['size']]), read_model(cast[m['model']])['bones'], m.get('scale', 1.)) if a else [m['name'] + ' is not in the pack']
     by = {a['name'] & ~TOP: a for a in z.of('xmodelsurfs')}
     for m in models:
         a = by.get(asset_id(m['name'] + '_lod0'))
@@ -457,15 +641,17 @@ def check(ff, zone=None, raw=None, models=None):
 
 
 # ------------------------------------------------------------------------------ the call every Blackwing tool uses
-def linker_build(linker, profile, zone, sidecar, models, build, log=print):
-    """same call as custom_ff_core.linker_build; linker and profile are not needed and not touched"""
+def linker_build(linker, profile, zone, sidecar, models, build, log=print, exact=None):
+    """same call as custom_ff_core.linker_build; linker and profile are not needed and not touched. A model may bring its moves: {'name', 'cast', 'moves': [{'name', 'cast', 'scale'}]}.
+    exact (or BW_LINKER_LOOK=exact): real metal, gloss and holes; also taken by itself when a material is see-through"""
     import custom_ff_core as C
     C._require_development_allowed('the Blackwing Linker')
     with open(sidecar, encoding='utf-8') as f: rows = json.load(f)['materials']
+    if exact is None: exact = os.environ.get('BW_LINKER_LOOK', '').lower() == 'exact' or any(r.get('alpha', 'opaque') != 'opaque' for r in rows)
     lines = []; os.makedirs(build, exist_ok=True)
     def say(t): lines.append(str(t)); log(t)
     say('Blackwing Linker %s (%s)' % (VERSION, STATUS))
-    try: path, _r = link(zone, rows, models, os.path.join(build, 'blackwing_link'), C.MATERIAL_PATCH, say)
+    try: path, _r = (link_exact if exact else link)(zone, rows, models, os.path.join(build, 'blackwing_link'), C.MATERIAL_PATCH, say, moves=[dict(x, model=m['name']) for m in models for x in m.get('moves', [])])
     except Exception as e: lines.append('NOT MADE: %s' % e); raise
     finally:
         with open(os.path.join(build, 'linker.log'), 'a', encoding='utf-8') as f: f.write('\n'.join(lines) + '\n')
@@ -474,7 +660,7 @@ def linker_build(linker, profile, zone, sidecar, models, build, log=print):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description='Blackwing Linker %s: %s' % (VERSION, STATUS)); s = p.add_subparsers(dest='do', required=True)
-    a = s.add_parser('link'); a.add_argument('--name', required=True); a.add_argument('--materials', required=True); a.add_argument('--model', action='append', required=True, help='name=file.cast'); a.add_argument('--out', required=True); a = s.add_parser('check'); a.add_argument('file'); a = s.add_parser('learn', help='read the material settings from a pack you have'); a.add_argument('file'); o = p.parse_args(argv)
+    a = s.add_parser('link'); a.add_argument('--name', required=True); a.add_argument('--materials', required=True); a.add_argument('--model', action='append', required=True, help='name=file.cast'); a.add_argument('--move', action='append', default=[], help='name=model=file.cast'); a.add_argument('--scale', type=float, default=1., help='size of the moves'); a.add_argument('--exact', action='store_true', help='real metal, gloss and holes'); a.add_argument('--out', required=True); a = s.add_parser('check'); a.add_argument('file'); a = s.add_parser('learn', help='read the material settings from a pack you have'); a.add_argument('file'); o = p.parse_args(argv)
     try:
         if o.do == 'learn': learn(o.file, VALUES_FILE); print('learned: ' + VALUES_FILE); return 0
         if o.do == 'check':
@@ -482,7 +668,7 @@ def main(argv=None):
             print('\n'.join(q) or 'right'); return 1 if q else 0
         with open(o.materials, encoding='utf-8') as f: rows = json.load(f)['materials']
         if any('=' not in x for x in o.model): raise LinkError('--model wants name=file.cast')
-        link(o.name, rows, [dict(zip(('name', 'cast'), x.split('=', 1))) for x in o.model], o.out); return 0
+        (link_exact if o.exact else link)(o.name, rows, [dict(zip(('name', 'cast'), x.split('=', 1))) for x in o.model], o.out, moves=[dict(zip(('name', 'model', 'cast'), x.split('=', 2)), scale=o.scale) for x in o.move]); return 0
     except (LinkError, W.BadZone, OSError) as e: print('NOT MADE: %s' % e); return 1
 
 
