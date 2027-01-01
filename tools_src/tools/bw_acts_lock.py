@@ -38,6 +38,7 @@ of `subprocess.run` for every command that MAY be acts.exe. Same signature and r
     a subprocess.SubprocessError, so callers that already catch timeouts / OSError handle it the same way.
 """
 import argparse
+import contextlib
 import json
 import math
 import os
@@ -81,7 +82,52 @@ def _tasklist(image):
 
 
 def acts_running():
-    return _tasklist("acts.exe")
+    return _tasklist("acts.exe") or _tasklist("bo7-linker.exe")      # 2026-12-27: what a stopped build left running counts too
+
+
+def born(pid):
+    """when this process was started (Windows' own number), None = it does not live or cannot be asked. A pid alone can belong to a new process"""
+    if os.name != "nt":
+        return None
+    import ctypes
+    k = ctypes.windll.kernel32
+    k.OpenProcess.restype = ctypes.c_void_p
+    try:
+        h = k.OpenProcess(0x1000, False, int(pid))                    # PROCESS_QUERY_LIMITED_INFORMATION
+    except (TypeError, ValueError):
+        return None
+    if not h:
+        return None
+    try:
+        t, code = [ctypes.c_uint64() for _ in range(4)], ctypes.c_uint32()
+        if not k.GetExitCodeProcess(ctypes.c_void_p(h), ctypes.byref(code)) or code.value != 259:      # 259 = still running
+            return None
+        return t[0].value if k.GetProcessTimes(ctypes.c_void_p(h), *[ctypes.byref(x) for x in t]) else None
+    finally:
+        k.CloseHandle(ctypes.c_void_p(h))
+
+
+def child_alive(info):
+    """2026-12-27: the wrapper of a build was ended, the build went on, and after 60 s somebody else got the lock beside it"""
+    return bool(info.get("child") and info.get("child_born")) and born(info["child"]) == info["child_born"]
+
+
+def note_child(child, path=LOCK):
+    """the holder writes down what it started. A lock that cannot be written stays as it was"""
+    info = read_lock(path)
+    if not isinstance(info, dict) or info.get("pid") != os.getpid():
+        return False
+    info.update(child=child, child_born=born(child))
+    new = "%s.new.%d" % (path, os.getpid())
+    for _n in range(25):
+        try:
+            with open(new, "w", encoding="utf-8") as f:
+                json.dump(info, f)
+            os.replace(new, path)
+            return True
+        except OSError:                                               # somebody reads it at this moment
+            time.sleep(0.2)
+    return False
 
 
 def pid_alive(pid):
@@ -116,7 +162,7 @@ def is_stale(path=LOCK, now=None):
     info = read_lock(path)
     if not isinstance(info, dict) or "pid" not in info:
         return age > STALE_SECS                       # unreadable / half-written: the old 30-minute rule
-    if pid_alive(info.get("pid")):
+    if pid_alive(info.get("pid")) or child_alive(info):
         return False
     if acts_running():                                # the wrapper died but its acts.exe may still be compiling
         return False
@@ -176,20 +222,38 @@ def take_ticket(task, path=LOCK, pid=None, now_ns=None, prio=None):
         raise ValueError("unknown prio %r (only %s)" % (prio, ", ".join(PRIOS)))
     q = queue_dir(path)
     os.makedirs(q, exist_ok=True)
-    t = os.path.join(q, "%020d_%08d.json" % (time.time_ns() if now_ns is None else now_ns, pid))
+    ns = time.time_ns() if now_ns is None else now_ns
     info = {"pid": pid, "task": task, "time": time.strftime("%Y-%m-%d %H:%M:%S")}
     if prio:
         info["prio"] = prio
-    with open(t, "x", encoding="utf-8") as f:
+    while True:
+        t = os.path.join(q, "%020d_%08d.json" % (ns, pid))
+        try:
+            f = open(t, "x", encoding="utf-8")
+            break
+        except FileExistsError:   # 2026-12-27: two threads of one process in the same clock tick got the same name
+            if now_ns is not None:
+                raise
+            ns += 1
+    with f:
         json.dump(info, f)
     return t
 
 
-def drop_ticket(ticket):
-    try:
-        os.remove(ticket)       # our own ticket only (tool runtime state)
-    except OSError:
-        pass
+def drop_ticket(ticket, tries=50, pause=0.2):
+    """our own ticket only (tool runtime state). 2026-12-27 (claude_2, d5b7a7ac): every waiter reads all tickets every few
+    seconds, and Windows refuses to delete a file somebody reads. One refused try left the ticket of a living process at the
+    head of the queue and everybody waited behind it for an hour. So: up to 10 s of tries, like release()."""
+    for _n in range(tries):
+        try:
+            os.remove(ticket)
+            return True
+        except FileNotFoundError:
+            return True
+        except OSError:
+            time.sleep(pause)
+    print("[acts lock] ticket %s could not be removed, somebody keeps it open" % ticket, file=sys.stderr)
+    return False
 
 
 def tickets(path=LOCK, alive=pid_alive, move=True):
@@ -216,7 +280,10 @@ def tickets(path=LOCK, alive=pid_alive, move=True):
                 shutil.move(p, os.path.join(q, "dead", n))
             except OSError:
                 pass
-    return out
+    # 2026-12-27: a process that has a newer ticket is past its older one (or waits with it after the newer one, in another
+    # thread): a ticket left behind never stands in front of the others
+    newest = {i.get("pid"): p for p, i in out}
+    return [(p, i) for p, i in out if newest[i.get("pid")] == p]
 
 
 # ------------------------------------------------------------------ priority lane (ACTS-PRIO-196) -------
@@ -317,7 +384,7 @@ def blocker():
     if _tasklist("cod25-cod.exe"):
         return "BO7 (cod25) running"
     if acts_running():
-        return "acts.exe running"
+        return "acts.exe or bo7-linker.exe running"
     return None
 
 
@@ -378,7 +445,36 @@ def run(cmd, task, path=LOCK, poll=5, log=print, prio=None):
         log("lock taken, running: " + " ".join(cmd))
         try:
             # 289: children (a test suite, a build) see the lock as held and pass their own acts calls straight through
-            return subprocess.call(cmd, env=dict(os.environ, **{HELD_ENV: path}))
+            with subprocess.Popen(cmd, env=dict(os.environ, **{HELD_ENV: path})) as p:
+                try:
+                    try:
+                        note_child(p.pid, path)
+                    except Exception as e:                            # the build goes on, only without the note
+                        log("could not write the build into the lock (%s): it is not protected if this window is closed" % e)
+                    return p.wait()
+                except BaseException:                                 # as subprocess.call does
+                    p.kill()
+                    raise
+        finally:
+            release(path)
+    finally:
+        if ticket:
+            drop_ticket(ticket)
+
+
+@contextlib.contextmanager
+def build_slot(task, *, path=None, wait=0, log=None):
+    """Own one FIFO slot across a monitored child and its validation. Never re-enter by PID."""
+    path = path or LOCK
+    log = log or (lambda m: print("[acts lock] " + m, file=sys.stderr))
+    ticket = take_ticket(task, path)
+    try:
+        live = _acquire(ticket, task, path, 2, log, wait=wait)
+        try:
+            note_jump(ticket, {"pid": os.getpid(), "task": task, "prio": None}, live, path, log=log)
+            drop_ticket(ticket)
+            ticket = None
+            yield path
         finally:
             release(path)
     finally:
@@ -407,23 +503,11 @@ def subprocess_run(cmd, *args, task=None, lock_wait=None, lock_path=None, lock_l
         except ValueError:
             lock_wait = WAIT_SECS
     task = task or ("in-process: " + " ".join(str(c) for c in (cmd if isinstance(cmd, (list, tuple)) else [cmd]))[:70])
-    log = lock_log or (lambda m: print("[acts lock] " + m, file=sys.stderr))
-    ticket = take_ticket(task, path)
-    try:
-        live = _acquire(ticket, task, path, 2, log, wait=lock_wait)
-        note_jump(ticket, {"pid": os.getpid(), "task": task, "prio": None}, live, path, log=log)
-        drop_ticket(ticket)
-        ticket = None
-        try:
-            kw["env"] = dict(kw.get("env") or os.environ, **{HELD_ENV: path})
-            if pre_spawn is not None:
-                pre_spawn()          # re-validate with the lock held, immediately before spawn
-            return subprocess.run(cmd, *args, **kw)
-        finally:
-            release(path)
-    finally:
-        if ticket:
-            drop_ticket(ticket)
+    with build_slot(task, path=path, wait=lock_wait, log=lock_log):
+        kw["env"] = dict(kw.get("env") or os.environ, **{HELD_ENV: path})
+        if pre_spawn is not None:
+            pre_spawn()              # re-validate with the lock held, immediately before spawn
+        return subprocess.run(cmd, *args, **kw)
 
 
 def main(argv=None):

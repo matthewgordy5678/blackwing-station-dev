@@ -1,9 +1,13 @@
-"""storage_manager.py - Blackwing permanent storage management.
+r"""storage_manager.py - Blackwing permanent storage management.
 
 Centralises path resolution and disk-space checking across every Blackwing tool.
-All new temporary files, builds, large assets and backups go to E: or F: (never C:/D:
-which are near capacity). Paths are configurable via data/storage_config.json and
-the BW_STORAGE_* environment variables.
+Default temp/build/asset roots live on E: or F: (E:\Blackwing_Temp,
+E:\Blackwing_Builds, F:\Blackwing_Assets, F:\Blackwing_Backups by default).
+The env.Env work root defaults to D:\zm_bo7_work\uce_live (BW_UCE_ROOT) and is
+honored whenever a build passes it as dest_dir; the space guard always measures
+the REAL destination drive and never silently falls back to C:. Paths are
+configurable via data/storage_config.json and the BW_STORAGE_* environment
+variables.
 
 Usage:
     import storage_manager as SM
@@ -30,6 +34,7 @@ import os
 import shutil
 import sys
 from pathlib import Path
+from types import MappingProxyType
 
 HERE   = Path(__file__).resolve().parent
 ROOT   = HERE.parent
@@ -54,6 +59,9 @@ _SPACE_MINIMUMS = {
     "warn_gb":       10.0,
     "system_min_gb": 50.0,   # practical C: headroom target (warn, never silent fallback)
 }
+
+# Public read-only mapping (callers can't mutate internal thresholds)
+SPACE_MINIMUMS = MappingProxyType(_SPACE_MINIMUMS)
 
 
 class StorageError(RuntimeError):
@@ -90,6 +98,26 @@ def _ensure(p: str) -> str:
         except OSError:
             pass
     return p
+
+
+def effective_build_root() -> str:
+    """Read-only effective build root with full env var precedence:
+    BW_STORAGE_BUILD_ROOT env var first, then BW_STORAGE_BUILDS_ROOT,
+    then the configured default (E:\\Blackwing_Builds). Never creates anything;
+    returns the path a build would target by default."""
+    p = os.environ.get("BW_STORAGE_BUILD_ROOT")
+    if p:
+        return p
+    p = os.environ.get("BW_STORAGE_BUILDS_ROOT")
+    if p:
+        return p
+    return _config().get("builds_root", _DEFAULTS["builds_root"])
+
+
+def build_root() -> str:
+    """Effective build root directory (created if missing). Honors
+    BW_STORAGE_BUILD_ROOT, then BW_STORAGE_BUILDS_ROOT, then default."""
+    return _ensure(effective_build_root())
 
 
 # ---------------------------------------------------------------------------
@@ -197,9 +225,10 @@ def check_space_before_install(game_root: str, pkg_path: str) -> None:
     require_space(temp_root, min(needed, _SPACE_MINIMUMS["install_gb"]), "system temp")
 
 
-def check_space_before_build(tool_name: str = "", dest_dir: str | None = None) -> None:
-    needed = _SPACE_MINIMUMS["build_gb"]
-    require_space(dest_dir or builds_dir(), needed, "build" + (" " + tool_name if tool_name else ""))
+def check_space_before_build(tool_name: str = "", dest_dir: str | None = None,
+                             estimate_gb: float | None = None) -> None:
+    needed = float(estimate_gb if estimate_gb is not None else _SPACE_MINIMUMS["build_gb"])
+    require_space(dest_dir or effective_build_root(), needed, "build" + (" " + tool_name if tool_name else ""))
 
 
 def check_space_before_conversion(label: str = "", dest_dir: str | None = None) -> None:

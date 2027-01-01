@@ -18,8 +18,8 @@ ROOT = TOOLS.parent
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
-DEFAULT_LOCAL_EXE = Path(r"D:\zm_bo7_publish\tools_v2\exe")
-DEFAULT_DRIVE_EXE = Path(r"G:\My Drive\Blackwing\tools\exe (new, 12-01)")
+DEFAULT_LOCAL_EXE = Path(os.environ.get("BW_BUILD_ALL_EXES_OUT", r"D:\zm_bo7_publish\tools_v2\exe"))
+DEFAULT_DRIVE_EXE = Path(r"G:\My Drive\Blackwing\exe tools")
 DEFAULT_DRIVE_SOURCE = Path(r"G:\My Drive\Blackwing\tools")
 TRACKING_CONFIG = Path("data/tool_upgrade_tracking.json")
 LATEST_REPORT = Path("data/health/tool_upgrade_tracker_latest.json")
@@ -73,7 +73,7 @@ def _resolve(root: Path, value: str, helper: bool = False) -> Path:
     candidates = [root / raw]
     if helper:
         candidates.insert(0, root / "tools" / raw)
-    return next((p for p in candidates if p.is_file()), candidates[0])
+    return next((p for p in candidates if p.is_file() or (helper and p.is_dir())), candidates[0])
 
 
 def _source_paths(root: Path, entry: dict) -> list[Path]:
@@ -83,7 +83,14 @@ def _source_paths(root: Path, entry: dict) -> list[Path]:
             values.append(_resolve(root, entry[key]))
     for item in entry.get("helpers") or []:
         if isinstance(item, str) and item:
-            values.append(_resolve(root, item, helper=True))
+            helper = _resolve(root, item, helper=True)
+            if helper.is_dir():
+                for folder, dirs, files in os.walk(helper):
+                    dirs[:] = [name for name in dirs if name != "__pycache__"]
+                    values.extend(Path(folder) / name for name in files
+                                  if not name.lower().endswith((".pyc", ".pyo")))
+            else:
+                values.append(helper)
     for item in entry.get("source_files") or []:
         if isinstance(item, str) and item:
             values.append(_resolve(root, item))
@@ -96,7 +103,41 @@ def _source_paths(root: Path, entry: dict) -> list[Path]:
 def _load_build_report(local_exe: Path) -> tuple[dict, str | None]:
     path = local_exe / "build_report.json"
     data = _read_json(path, {})
-    return data if isinstance(data, dict) else {}, str(path) if path.is_file() else None
+    valid = isinstance(data, dict) and isinstance(data.get("tools"), list)
+    return data if valid else {}, str(path) if path.is_file() else None
+
+
+def _mounted_comparison(local_path, drive_path, audit, row, refresh):
+    """Keep cached evidence separate. A flag asking for verification does not prove it ran."""
+    if not local_path:
+        return "not_applicable", None
+    try:
+        if not local_path.is_file():
+            return "no_local_exe", None
+        if not drive_path.is_file():
+            return "missing_or_unverified", None
+        if row:
+            if row.get("comparison_error"):
+                return "missing_or_unverified", None
+            if (Path(audit.get("local_dir") or "") != local_path.parent or
+                    Path(audit.get("drive_dir") or "") != drive_path.parent):
+                return "present_unverified", None
+            for path, key in ((local_path, "local_state"), (drive_path, "drive_state")):
+                stat = path.stat()
+                if row.get(key) != {"bytes": stat.st_size, "mtime_ns": stat.st_mtime_ns}:
+                    return "needs_sync_or_verification", None
+            match = row.get("drive_exact_sha256_match")
+            if row.get("hashes_compared") is not True or not isinstance(match, bool):
+                return "present_unverified", None
+            if not refresh:
+                return ("previous_sha256_match" if match else "previous_sha256_mismatch"), None
+        elif refresh:
+            match = _sha256(local_path) == _sha256(drive_path)
+        else:
+            return "present_unverified", None
+    except (OSError, TypeError, ValueError):
+        return "missing_or_unverified", None
+    return ("sha256_match" if match else "sha256_mismatch"), match
 
 
 def _load_drive_audit(root: Path, local_exe: Path) -> dict:
@@ -288,7 +329,11 @@ def scan(root: str | Path = ROOT, local_exe_dir: str | Path = DEFAULT_LOCAL_EXE,
     build_by_exe = {str(row.get("exe_name", "")).casefold(): row for row in build_report.get("tools", [])
                     if isinstance(row, dict)}
     drive_audit = {}
-    if verify_exe_sha256 and local_exe.is_dir() and drive_exe.is_dir():
+    try:
+        refreshed = verify_exe_sha256 and local_exe.is_dir() and drive_exe.is_dir()
+    except OSError:
+        refreshed = False
+    if refreshed:
         import verify_exes_and_drive
         drive_audit = verify_exes_and_drive.audit(local_exe, drive_exe)
         audit_path = base / "data" / "health" / "drive_exe_sha256_audit.json"
@@ -299,6 +344,7 @@ def scan(root: str | Path = ROOT, local_exe_dir: str | Path = DEFAULT_LOCAL_EXE,
         drive_audit = _load_drive_audit(base, local_exe)
     audit_rows = {str(row.get("id", "")).casefold(): row for row in drive_audit.get("rows", [])
                   if isinstance(row, dict)}
+    audit_by_exe = {str(row.get("exe", "")).casefold(): row for row in audit_rows.values() if row.get("exe")}
     source_sync = _load_source_sync(base)
     source_sync_rows = {str(row.get("path", "")).replace("\\", "/").casefold(): row
                         for row in source_sync.get("files", []) if isinstance(row, dict)}
@@ -317,7 +363,6 @@ def scan(root: str | Path = ROOT, local_exe_dir: str | Path = DEFAULT_LOCAL_EXE,
         local_path = (local_exe / (str(exe_name) + ".exe")) if exe_name else None
         drive_path = (drive_exe / (str(exe_name) + ".exe")) if exe_name else None
         local_ok = bool(local_path and local_path.is_file())
-        drive_ok = bool(drive_path and drive_path.is_file())
         build_row = build_rows.get(tool_id.casefold()) or build_by_exe.get(str(exe_name or "").casefold()) or {}
         if not exe_name:
             build_status = "not_applicable"
@@ -327,7 +372,7 @@ def scan(root: str | Path = ROOT, local_exe_dir: str | Path = DEFAULT_LOCAL_EXE,
             needs_smoke = False
         elif not local_ok:
             build_status = "missing"
-            smoke_status = str(build_row.get("smoke", "not_recorded"))
+            smoke_status = "not_recorded"
             source_vs_build = "no_local_exe"
             needs_rebuild = True
             needs_smoke = True
@@ -336,36 +381,57 @@ def scan(root: str | Path = ROOT, local_exe_dir: str | Path = DEFAULT_LOCAL_EXE,
             stale_by_time = newest_source is not None and newest_source > exe_mtime
             build_status = str(build_row.get("status", "present_unverified"))
             smoke_status = str(build_row.get("smoke", "not_recorded"))
-            needs_rebuild = stale_by_time or build_status not in {"built", "ok", "present_unverified"}
-            needs_smoke = smoke_status not in {"ok", "passed"}
+            needs_rebuild = bool(missing_sources) or stale_by_time or build_status not in {
+                "built", "ok", "unchanged", "present_unverified"}
+            needs_smoke = needs_rebuild or smoke_status not in {"ok", "passed"}
+            if needs_rebuild and smoke_status in {"ok", "passed"}:
+                smoke_status = "previous_build_only"
             source_vs_build = "source_newer_than_exe" if stale_by_time else "source_not_newer_than_exe"
-            if stale_by_time:
+            if missing_sources:
+                source_vs_build = build_status = "missing_source"
+            elif stale_by_time:
                 build_status = "stale_source"
 
         path_rows = []
-        source_matches = source_missing_drive = source_untracked = 0
+        source_matches = source_missing_drive = source_untracked = source_compared = 0
         for path in existing_sources:
+            if not path.is_relative_to(base):
+                path_rows.append({"path": path.name, "drive_sha256_status": "external_source"})
+                source_missing_drive += 1
+                continue
             rel = path.relative_to(base).as_posix()
             drive_copy = drive_source / Path(rel)
             prior = source_sync_rows.get(rel.casefold(), {})
-            local_hash = _sha256(path)
-            if drive_copy.is_file():
-                same = local_hash == _sha256(drive_copy)
-                source_matches += int(same)
-                source_missing_drive += int(not same)
-                state = "sha256_match" if same else "sha256_mismatch"
+            try:
+                available = drive_copy.is_file()
+            except OSError:
+                available = False
+            if available:
+                try:
+                    same = _sha256(path) == _sha256(drive_copy)
+                except OSError:
+                    state = "read_failed"
+                    source_missing_drive += 1
+                else:
+                    source_compared += 1
+                    source_matches += int(same)
+                    source_missing_drive += int(not same)
+                    state = "sha256_match" if same else "sha256_mismatch"
             elif prior.get("sha256"):
                 # Historical sync manifests are evidence only for the hash they recorded; current Drive bytes are unknown.
-                state = "sync_manifest_only" if local_hash.casefold() == str(prior["sha256"]).casefold() else "changed_since_sync"
+                try:
+                    state = "sync_manifest_only" if _sha256(path).casefold() == str(prior["sha256"]).casefold() else "changed_since_sync"
+                except OSError:
+                    state = "read_failed"
                 source_untracked += int(state == "sync_manifest_only")
-                source_missing_drive += int(state == "changed_since_sync")
+                source_missing_drive += int(state != "sync_manifest_only")
             else:
                 state = "drive_copy_missing_or_unavailable"
                 source_missing_drive += 1
             path_rows.append({"path": rel, "drive_sha256_status": state})
         if not existing_sources:
             source_status = "missing"
-        elif source_missing_drive:
+        elif source_missing_drive or missing_sources:
             source_status = "needs_sync_or_verification"
         elif source_matches == len(existing_sources):
             source_status = "sha256_verified"
@@ -374,28 +440,12 @@ def scan(root: str | Path = ROOT, local_exe_dir: str | Path = DEFAULT_LOCAL_EXE,
         else:
             source_status = "unknown"
 
-        audit_row = audit_rows.get(tool_id.casefold(), {})
-        audit_timestamp = None
-        try:
-            audit_timestamp = dt.datetime.fromisoformat(str(drive_audit.get("audited_at", "")).replace("Z", "+00:00")).timestamp()
-        except (ValueError, TypeError, OSError):
-            pass
-        if not exe_name:
-            exe_sync = "not_applicable"
-        elif not local_ok:
-            exe_sync = "no_local_exe"
-        elif audit_row:
-            exe_sync = "sha256_match" if audit_row.get("drive_exact_sha256_match") else "sha256_mismatch"
-            if ((newest_source and local_path and newest_source > local_path.stat().st_mtime) or
-                    (local_path and audit_timestamp is not None and local_path.stat().st_mtime > audit_timestamp)):
-                exe_sync = "needs_rebuild_then_sync"
-        elif drive_ok and verify_exe_sha256:
-            exe_sync = "sha256_match" if _sha256(local_path) == _sha256(drive_path) else "sha256_mismatch"
-        elif drive_ok:
-            exe_sync = "present_unverified"
-        else:
-            exe_sync = "missing_or_unverified"
-        needs_sync = exe_sync in {"sha256_mismatch", "missing_or_unverified", "needs_rebuild_then_sync"} or source_status == "needs_sync_or_verification"
+        audit_row = audit_rows.get(tool_id.casefold()) or (audit_by_exe.get(local_path.name.casefold()) if local_path else None)
+        exe_sync, exe_match = _mounted_comparison(local_path, drive_path, drive_audit, audit_row, refreshed)
+        if local_ok and needs_rebuild and exe_sync in {"sha256_match", "previous_sha256_match"}:
+            exe_sync = "needs_rebuild_then_sync"
+        needs_sync = (exe_sync not in {"sha256_match", "previous_sha256_match", "not_applicable"} or
+                      source_status != "sha256_verified")
 
         def notes(key):
             value = overrides.get(key)
@@ -420,10 +470,11 @@ def scan(root: str | Path = ROOT, local_exe_dir: str | Path = DEFAULT_LOCAL_EXE,
             "exe_path": str(local_path) if local_path else None,
             "executable_smoke_test": smoke_status,
             "google_drive_synchronization_status": {"source": source_status, "exe": exe_sync,
+                "scope": "mounted_files_only", "cloud_replication": "unverified",
                 "audit_at": drive_audit.get("audited_at"), "audit_path": drive_audit.get("_audit_path")},
-            "sha256_verification": {"source_files_compared": len(existing_sources),
-                "source_files_matching_drive": source_matches, "exe_hashes_verified": bool(audit_row or verify_exe_sha256),
-                "exe_match": audit_row.get("drive_exact_sha256_match") if audit_row else None},
+            "sha256_verification": {"source_files_compared": source_compared,
+                "source_files_matching_drive": source_matches, "exe_hashes_verified": exe_match is not None,
+                "exe_match": exe_match},
             "remaining_bugs": notes("remaining_bugs"),
             "responsible_agent": str(overrides.get("responsible_agent", config.get("default_responsible_agent",
                                                                                      "unassigned"))),
@@ -474,7 +525,7 @@ def scan(root: str | Path = ROOT, local_exe_dir: str | Path = DEFAULT_LOCAL_EXE,
                             "online_lobbies_or_server_browser", "dedicated_server", "automatic_updates")
         },
         "build_report_path": build_report_path,
-        "drive_sha256_audit_refreshed": bool(verify_exe_sha256 and drive_audit),
+        "drive_sha256_audit_refreshed": bool(refreshed),
         "source_sync_manifest_at": source_sync.get("time"),
         "native_runtime_research": _native_research_program(base),
         "native_bo7_runtime_verified": False,

@@ -15,15 +15,22 @@ Measured inventory + SAFE relocation only:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
+import math
 import os
 import shutil
 import sys
+import threading
 import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parent.parent
+if getattr(sys, "frozen", False):
+    import bw_paths
+    PROJECT = Path(bw_paths.workbench())
 BUILDS = Path(r"D:\Blackwing_Builds")
 HOLDING = Path(r"D:\Blackwing_Backups\holding\storage_guard")
 STATUS = PROJECT / "data" / "storage_guard_status.json"
@@ -113,57 +120,139 @@ LEDGER = PROJECT / "data" / "asset_recovery" / "storage_reservations.json"
 
 
 def drive_of(p):
-    return str(Path(os.path.abspath(str(p))).drive).rstrip(":").upper()
+    return Path(p).resolve().drive.rstrip(":").upper()
 
 
 def _ledger():
-    import time
+    """Only an absent ledger means no reservations. A damaged ledger cannot authorize a write."""
     try:
-        rows = json.loads(LEDGER.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        rows = []
-    return [r for r in rows if r.get("expires", 0) > time.time()]
+        with LEDGER.open("rb") as f:
+            raw = f.read(1024 * 1024 + 1)
+    except FileNotFoundError:
+        return []
+    if len(raw) > 1024 * 1024:
+        raise ValueError("Storage reservation ledger exceeds 1 MiB")
+    rows = json.loads(raw.decode("utf-8-sig"))
+    if not isinstance(rows, list):
+        raise ValueError("Invalid storage reservation ledger")
+    active = []
+    now = time.time()
+    for row in rows:
+        expires = row.get("expires") if isinstance(row, dict) else None
+        if type(expires) not in (int, float) or not math.isfinite(expires):
+            raise ValueError("Invalid storage reservation expiry")
+        if expires <= now:
+            continue
+        if (not isinstance(row.get("drive"), str) or not row["drive"]
+                or type(row.get("bytes")) is not int or row["bytes"] < 0):
+            raise ValueError("Invalid active storage reservation")
+        active.append(row)
+    return active
+
+
+def reservation_totals():
+    """Bytes promised on each drive, without exposing owners or target paths."""
+    totals = {}
+    for row in _ledger():
+        drive = row["drive"].rstrip(":").upper()
+        totals[drive] = totals.get(drive, 0) + row["bytes"]
+    return totals
 
 
 def reserved_bytes(drive):
-    return sum(r.get("bytes", 0) for r in _ledger() if r.get("drive") == drive)
+    return reservation_totals().get(drive.rstrip(":").upper(), 0)
+
+
+def _ledger_lock():
+    if __package__:
+        from . import edit_lock
+    else:
+        import edit_lock
+    return edit_lock.lock(LEDGER, f"storage_{os.getpid()}_{threading.get_ident()}", ttl=60, wait=5,
+                          lock_dir=LEDGER.parent / ".locks")
+
+
+def _write_ledger(rows):
+    # The lock protects read/modify/write. Atomic replacement keeps read-only dashboards consistent.
+    data = json.dumps(rows, indent=1, allow_nan=False).encode("utf-8")
+    if len(data) > 1024 * 1024:
+        raise ValueError("Storage reservation ledger would exceed 1 MiB")
+    LEDGER.parent.mkdir(parents=True, exist_ok=True)
+    tmp = LEDGER.with_suffix(f".{os.getpid()}.tmp")
+    tmp.write_bytes(data)
+    os.replace(tmp, LEDGER)
 
 
 def check(target, projected_bytes, temp_bytes=0, owner_approved_d=False):
     """(ok, report) - the drive must keep its reserve free AFTER the projected write."""
-    d = drive_of(target)
-    probe = Path(os.path.abspath(str(target)))
-    while not probe.exists() and probe.parent != probe:
-        probe = probe.parent
-    free = shutil.disk_usage(probe).free - int(reserved_bytes(d))  # other agents' active reservations
-    need = int((projected_bytes + temp_bytes) * 1.10)
+    d = ""
+    try:
+        probe = Path(target).resolve()
+        d = drive_of(probe)
+        while not probe.exists() and probe.parent != probe:
+            probe = probe.parent
+        free = shutil.disk_usage(probe).free - reserved_bytes(d)
+    except (OSError, ValueError, OverflowError, RuntimeError) as exc:
+        return False, {"drive": d, "ok": False, "why": f"Storage or reservations unavailable ({type(exc).__name__})"}
+    if projected_bytes < 0 or temp_bytes < 0:
+        raise ValueError("Storage estimates must be non-negative")
+    need = math.ceil((projected_bytes + temp_bytes) * 1.10)
     reserve = RESERVE_GB.get(d, DEFAULT_RESERVE_GB) * 2 ** 30
     after = free - need
     ok = after >= reserve
     why = "ok" if ok else f"would leave {after / 2**30:.1f} GB free, reserve is {reserve / 2**30:.0f} GB"
     if d == "D" and not owner_approved_d:
         ok, why = False, "D: is critical-low; large writes need owner/Kilo approval"
-    return ok, {"drive": d, "free_gb": round(free / 2**30, 2), "need_gb": round(need / 2**30, 2),
+    return ok, {"drive": d, "free_gb": round(free / 2**30, 2), "need_bytes": need, "need_gb": round(need / 2**30, 2),
                 "reserve_gb": reserve / 2**30, "after_gb": round(after / 2**30, 2), "ok": ok, "why": why}
 
 
 def reserve(target, projected_bytes, temp_bytes=0, owner="?", ttl_min=120, owner_approved_d=False):
     """Check AND record a reservation so parallel agents do not all spend the same free space."""
-    import time
-    ok, rep = check(target, projected_bytes, temp_bytes, owner_approved_d)
-    if ok:
-        rows = [r for r in _ledger() if r.get("owner") != owner]
-        rows.append({"owner": owner, "drive": rep["drive"], "bytes": int(rep["need_gb"] * 2 ** 30),
-                     "target": str(target), "expires": time.time() + ttl_min * 60})
-        LEDGER.parent.mkdir(parents=True, exist_ok=True)
-        LEDGER.write_text(json.dumps(rows, indent=1), encoding="utf-8")
-    return ok, rep
+    if not math.isfinite(ttl_min) or ttl_min <= 0:
+        raise ValueError("Reservation duration must be positive")
+    with _ledger_lock():
+        ok, rep = check(target, projected_bytes, temp_bytes, owner_approved_d)
+        if ok:
+            rows = [r for r in _ledger() if r.get("owner") != owner]
+            rows.append({"owner": owner, "drive": rep["drive"], "bytes": rep["need_bytes"],
+                         "target": str(target), "expires": time.time() + ttl_min * 60})
+            _write_ledger(rows)
+        return ok, rep
 
 
 def release(owner):
-    rows = [r for r in _ledger() if r.get("owner") != owner]
-    LEDGER.parent.mkdir(parents=True, exist_ok=True)
-    LEDGER.write_text(json.dumps(rows, indent=1), encoding="utf-8")
+    with _ledger_lock():
+        rows = _ledger()
+        kept = [r for r in rows if r.get("owner") != owner]
+        if len(kept) != len(rows):
+            _write_ledger(kept)
+
+
+@contextlib.contextmanager
+def hold_checked_volumes(check_volumes, *, ttl_min=720):
+    """Check all destinations under one lock and hold their budget for one job, or hold none.
+
+    The callback returns one disk-inspector assessment per volume with the approved job
+    reserve already included. The lock is released before the work, including on refusal.
+    """
+    owner = "campaign_" + uuid.uuid4().hex
+    held = False
+    try:
+        with _ledger_lock():
+            checks = check_volumes()
+            if checks and all(check["ok"] for check in checks):
+                rows = _ledger()
+                for check in checks:
+                    rows.append({"owner": owner, "drive": check["drive"].rstrip(":"),
+                                 "bytes": math.ceil(check["reserve_gb"] * 2**30),
+                                 "target": check["target"], "expires": time.time() + ttl_min * 60})
+                _write_ledger(rows)
+                held = True
+        yield checks
+    finally:
+        if held:
+            release(owner)
 
 
 def main():
