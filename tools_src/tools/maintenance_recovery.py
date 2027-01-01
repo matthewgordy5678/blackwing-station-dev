@@ -179,9 +179,12 @@ def inspect_build_report(path: str | Path) -> dict:
         report = json.loads(p.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError) as exc:
         return {"available": True, "path": str(p), "error": str(exc), "incomplete": [], "recoverable": False}
-    rows = report.get("tools") if isinstance(report, dict) else []
-    incomplete = [r for r in rows or [] if r.get("status") not in {"built", "ok"} or
-                  (r.get("smoke") and r.get("smoke") != "ok")]
+    rows = report.get("tools") if isinstance(report, dict) else None
+    if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+        return {"available": True, "path": str(p), "error": "Invalid EXE build report",
+                "incomplete": [], "recoverable": False}
+    incomplete = [r for r in rows if r.get("status") not in {"built", "ok", "unchanged"} or
+                  (r.get("smoke") and r.get("smoke") not in {"ok", "passed"})]
     return {"available": True, "path": str(p), "started": report.get("started"),
             "finished": report.get("finished"), "tool_count": len(rows or []), "incomplete": incomplete,
             "recoverable": bool(incomplete), "report_source": report}
@@ -222,10 +225,22 @@ def run_relevant_tests(root: str | Path, changed_files=None, timeout: int = 1800
     changed = [str(p).replace("\\", "/").casefold() for p in (changed_files or [])]
     selectors = {
         "texture_tool.pyw": ["test_texture_tool.py"], "texture_core.py": ["test_texture_tool.py"],
-        "studio_health": ["test_studio_health.py", "test_version_compatibility.py"],
+        "studio_health": ["test_studio_health.py", "test_version_compatibility.py", "test_exe_preflight.py"],
         "kronos_local_assets.py": ["test_kronos_local_assets_capabilities.py"],
         "version_compatibility.py": ["test_version_compatibility.py", "test_studio_health.py"],
-        "build_all_exes.py": ["test_build_all_exes_transaction.py"],
+        "build_all_exes.py": ["test_build_all_exes_transaction.py", "test_exe_preflight.py"],
+        "build_extra_exes.py": ["test_exe_preflight.py"],
+        "build_model_viewer_exe.": ["test_exe_preflight.py"],
+        "build_exe.bat": ["test_exe_preflight.py"],
+        "bw_acts_lock.py": ["test_exe_preflight.py", "test_acts_lock_161.py", "test_acts_lock_289.py",
+                            "test_acts_lock_left_ticket_1227.py", "test_acts_lock_release_1224.py",
+                            "test_acts_prio_196.py"],
+        "verify_exes_and_drive.py": ["test_exe_preflight.py", "test_studio_health.py", "test_drive_release_paths.py"],
+        "maintenance_recovery.py": ["test_maintenance_recovery.py", "test_exe_preflight.py"],
+        "bw_exe_build.py": ["test_exe_preflight.py", "test_build_all_exes_transaction.py"],
+        "bw_resource_guard.py": ["test_exe_preflight.py"],
+        "release_platform.py": ["test_exe_preflight.py", "test_release_platform.py"],
+        "tool_upgrade_tracker.py": ["test_studio_health.py", "test_exe_preflight.py"],
         "auto_tester": ["test_auto_tester.py"], "log_doctor": ["test_log_doctor.py"],
         "bo7_native": ["test_bo7_native_pipeline.py", "test_world_compiler.py",
                         "test_gameplay_compiler_contracts.py", "test_bo7_asset_compiler_project.py",
@@ -317,8 +332,8 @@ def run_maintenance_check(root: str | Path, local_exe_dir: str | Path | None = N
     base = Path(root).resolve()
     import studio_health
     health = studio_health.inspect(base)
-    local = Path(local_exe_dir or r"D:\zm_bo7_publish\tools_v2\exe")
-    drive = Path(drive_exe_dir or r"G:\My Drive\Blackwing\tools\exe (new, 12-01)")
+    local = Path(local_exe_dir or os.environ.get("BW_BUILD_ALL_EXES_OUT", r"D:\zm_bo7_publish\tools_v2\exe"))
+    drive = Path(drive_exe_dir or r"G:\My Drive\Blackwing\exe tools")
     build = inspect_build_report(local / "build_report.json")
     lock_report = concurrent_edit_report(base)
     exe_audit = None
@@ -341,8 +356,11 @@ def run_maintenance_check(root: str | Path, local_exe_dir: str | Path | None = N
         issues.append("python_syntax_errors")
     if build.get("incomplete"):
         issues.append("incomplete_or_failed_exe_builds")
-    if exe_audit and exe_audit.get("synced_exact_sha256_on_drive") != exe_audit.get("registered_exes"):
-        issues.append("exe_drive_hash_mismatch")
+    if exe_audit:
+        if any(row.get("drive_exact_sha256_match") is False for row in exe_audit.get("rows", [])):
+            issues.append("exe_drive_hash_mismatch")
+        if any(not row.get("hashes_compared") for row in exe_audit.get("rows", [])):
+            issues.append("exe_drive_comparison_incomplete")
     if lock_report.get("possible_conflicts"):
         issues.append("active_codex_or_claude_cooperative_locks")
     if not gates.get("overall_bo7_native_ready"):

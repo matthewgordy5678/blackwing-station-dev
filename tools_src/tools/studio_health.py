@@ -1,6 +1,24 @@
 """Read-only source and registry preflight for the entire Studio."""
-import argparse, ast, json, os, re
+import argparse, ast, json, os, re, sys
 from pathlib import Path
+
+
+def build_readiness():
+    """Fast path for the desktop opening screen. No source scan, hashing or build."""
+    try:
+        if __package__:
+            from . import build_all_exes as builder
+        else:
+            import build_all_exes as builder
+        if getattr(sys, "frozen", False):
+            # The bundled interpreter is separate from the Python used to package tools.
+            report = builder.guard.preflight(builder.DEFAULT_OUT)
+            report["environment_note"] = "The workbench builder checks PyInstaller in its own Python environment."
+            return report
+        return builder.preflight()
+    except (ImportError, OSError, RuntimeError, ValueError, AttributeError) as exc:
+        return {"ok": False, "reasons": [f"Build checks unavailable. {exc}"], "volumes": []}
+
 
 def missing_data(root, text):
     """Files a registry "data" text names that do not exist. It may list several files and add notes in words;
@@ -32,7 +50,7 @@ def inspect(root):
                     q=root/value.replace('\\','/')
                     if not q.is_file(): errors.append(f'{field} missing: {value}')
             for value in d.get('helpers',[]):
-                if not any((base/value.replace('\\','/')).is_file() for base in (tools,root)): errors.append(f'helper missing: {value}')
+                if not any((base/value.replace('\\','/')).exists() for base in (tools,root)): errors.append(f'helper missing: {value}')
         except (ValueError,KeyError,TypeError,OSError) as exc:
             ident=p.stem; errors.append(str(exc))
         entries.append({'id':ident,'issues':errors})
@@ -47,7 +65,8 @@ def inspect(root):
     except ImportError:
         from tools.tool_upgrade_tracker import scan as scan_upgrade_tracker
     upgrade_tracking = scan_upgrade_tracker(root)
-    return {'registry_entries':len(entries),'source_files':count,'entries':entries,'syntax_errors':syntax,
+    return {'registry_entries':len(entries),'source_files':count,'build_readiness':build_readiness(),
+            'entries':entries,'syntax_errors':syntax,
             'upgrade_tracking':upgrade_tracking,'native_runtime_verified':False}
 
 def check_game_compatibility(root, run_tests_on_change=True, **paths):
@@ -59,8 +78,18 @@ def check_game_compatibility(root, run_tests_on_change=True, **paths):
     return check_versions(root, run_tests_on_change=run_tests_on_change, **paths)
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__); parser.add_argument('--root',type=Path,default=Path(__file__).resolve().parents[1]); parser.add_argument('--output',type=Path); args=parser.parse_args(); report=inspect(args.root); result=json.dumps(report,indent=2)
-    if args.output: args.output.write_text(result,encoding='utf-8')
-    else: print(result)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument('--output', type=Path)
+    parser.add_argument('--build-check', action='store_true', help='Check EXE readiness only. Exit 75 on hold.')
+    args = parser.parse_args()
+    report = build_readiness() if args.build_check else inspect(args.root)
+    result = json.dumps(report, indent=2)
+    if args.output:
+        args.output.write_text(result, encoding='utf-8')
+    else:
+        print(result)
+    if args.build_check:
+        return 0 if report['ok'] else 75
     return int(bool(report['syntax_errors'] or any(e['issues'] for e in report['entries'])))
 if __name__=='__main__': raise SystemExit(main())
