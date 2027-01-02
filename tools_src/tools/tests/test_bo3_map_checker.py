@@ -226,6 +226,46 @@ class CheckerTests(unittest.TestCase):
         self.assertIn("FolderName", msgs)
         self.assertIn("previewimage", msgs)
 
+    def test_workshop_download_inventory_is_not_a_build_pass(self):
+        pkg = os.path.join(self.fx.tmp, "123456")
+        write(os.path.join(pkg, "workshop.json"), json.dumps({
+            "FolderName": "zm_sample", "Type": "Map", "PublisherID": "123456"}))
+        write(os.path.join(pkg, "zm_sample.ff"), "sample")
+        write(os.path.join(pkg, "zm_sample.xpak"), "sample")
+        rep = C.run_check(pkg, tools_root=self.fx.tools, use_cache=False)
+        self.assertEqual(rep.env["map_name"], "zm_sample")
+        self.assertEqual(rep.env["workshop_inventory"]["scripts"], 0)
+        self.assertEqual(rep.env["workshop_inventory"]["animations"], 0)
+        self.assertEqual(rep.env["workshop_inventory"]["packs"], 2)
+        self.assertNotEqual(rep.verdict(), "green")
+        self.assertIn("compiled", rep.to_text().lower())
+
+    def test_workshop_subscription_is_not_an_install(self):
+        root = os.path.join(self.fx.tmp, "workshop")
+        pkg = os.path.join(root, "content", "311210", "123456")
+        meta = '{"FolderName":"zm_demo"}'
+        write(os.path.join(pkg, "workshop.json"), meta)
+        write(os.path.join(pkg, "zm_demo.ff"), "sample")
+        acf = os.path.join(root, "appworkshop_311210.acf")
+        entry = '"123456" { "size" "%d" "manifest" "77" }' % (len(meta) + 6)
+        def status():
+            return C.run_check(pkg, tools_root=self.fx.tools, use_cache=False).env["steam_status"]
+        write(acf, '"WorkshopItemsInstalled" {} "WorkshopItemDetails" { %s }' % entry)
+        self.assertEqual(status(), "unconfirmed")
+        write(acf, '"WorkshopItemsInstalled" { %s } "WorkshopItemDetails" {}' % entry)
+        self.assertEqual(status(), "manifest size matched")
+        write(os.path.join(pkg, "zm_demo.ff"), "s")
+        self.assertEqual(status(), "size mismatch")
+
+    def test_workshop_root_reports_loose_motion_files(self):
+        pkg = os.path.join(self.fx.tmp, "123456")
+        write(os.path.join(pkg, "workshop.json"), '{"FolderName":"test"}')
+        write(os.path.join(pkg, "scripts", "sample.gsc"), "sample")
+        write(os.path.join(pkg, "anim", "run.seanim"), "sample")
+        rep = C.run_check(pkg, tools_root=self.fx.tools, use_cache=False)
+        self.assertEqual(rep.env["workshop_inventory"]["scripts"], 1)
+        self.assertEqual(rep.env["workshop_inventory"]["animations"], 1)
+
     def test_package_layout(self):
         pkg = os.path.join(self.fx.tmp, "bo3_perks")
         write(os.path.join(pkg, "zone", "add_to_zone.txt"), "// lines\nscriptparsetree,scripts/zm/zm_bw_x.gsc\nmaterial,bw_x\n")
