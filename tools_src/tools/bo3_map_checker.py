@@ -58,7 +58,8 @@ except Exception:  # noqa: BLE001 - optional
 APP = "Blackwing BO3 Map Checker"
 CACHE_DIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.environ.get("TEMP") or HERE, "BlackwingBO3Checker")
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-STAGING_DIRS = [r"D:\zm_bo7_staging\bo3_export", r"D:\zm_bo7_staging\bo3_perks"]
+STAGING_DIRS = [os.environ.get("BW_BO3_EXPORT_STAGING", r"D:\zm_bo7_staging\bo3_export"),
+                os.environ.get("BW_BO3_PERKS_STAGING", r"D:\zm_bo7_staging\bo3_perks")]
 
 HUD_SAFE = 451        # Blackwing: 449 + 14 = 463 died at load (11-19); 451 loaded (11-12)
 HUD_NEAR = 430
@@ -1446,8 +1447,77 @@ class Checker:
         self.r.summary[cid] = "%d .map file(s), %d compared with their .d3dbsp" % (len(maps), n)
 
     # ---------------------------------------------------------------- check: workshop
+    def _steam_status(self, total):
+        app, item = os.path.split(os.path.abspath(self.target))
+        content, app_id = os.path.split(app)
+        root, area = os.path.split(content)
+        if app_id != "311210" or not item.isdecimal() or area.lower() != "content":
+            return "unconfirmed"
+        try:
+            text = read_text(os.path.join(root, "appworkshop_311210.acf"))
+        except (OSError, ValueError):
+            return "unconfirmed"
+        # Steam also lists incomplete subscriptions under WorkshopItemDetails.
+        section = re.search(r'"WorkshopItemsInstalled"\s*\{((?:[^{}]|\{[^{}]*\})*)\}', text)
+        entry = section and re.search(r'"%s"\s*\{([^{}]*)\}' % item, section[1])
+        if not entry or not re.search(r'"manifest"\s*"[1-9]\d*"', entry[1]):
+            return "unconfirmed"
+        size = re.search(r'"size"\s*"(\d{1,20})"', entry[1])
+        if not size or not total:
+            return "unconfirmed"
+        return "manifest size matched" if int(size[1]) == total else "size mismatch"
+
+    def workshop_inventory(self):
+        """01-02: downloaded Workshop packages keep metadata at the root.
+
+        Inventory names only. Never open binary packs or treat a preallocated
+        file as proof of installation, source access or a successful build.
+        """
+        root = os.path.join(self.target, "workshop.json")
+        if (os.getenv("BW_WORKSHOP_INVENTORY", "1") == "0"
+                or self.kind != "package" or not os.path.isfile(root)
+                or os.path.isfile(os.path.join(self.target, "zone", "workshop.json"))):
+            return False
+        self.r.ran["workshop"] = True
+        try:
+            metadata = json.loads(read_text(root))
+            name = metadata.get("FolderName") if isinstance(metadata, dict) else None
+            if not isinstance(name, str) or not name.strip():
+                raise ValueError("Missing FolderName")
+        except (OSError, ValueError) as exc:
+            self.r.add("workshop", "red", "Invalid Workshop metadata: %s" % exc,
+                       "workshop.json", 0, "Check the downloaded package.")
+            return False
+        counts = dict(packs=0, scripts=0, animations=0)
+        total = 0
+        incomplete = False
+        for folder, _, files in os.walk(self.target):
+            for filename in files:
+                try:
+                    total += os.path.getsize(os.path.join(folder, filename))
+                except OSError:
+                    incomplete = True
+                ext = os.path.splitext(filename)[1].lower()
+                if ext in (".ff", ".xpak"):
+                    counts["packs"] += 1
+                elif ext in (".gsc", ".csc", ".gsh", ".csh"):
+                    counts["scripts"] += 1
+                elif ext in (".seanim", ".xanim_bin", ".xanim_export"):
+                    counts["animations"] += 1
+        status = "unconfirmed" if incomplete else self._steam_status(total)
+        self.r.env.update(map_name=name, workshop_inventory=counts, steam_status=status)
+        self.r.add("workshop", "yellow",
+                   "%s: %d compiled packs, %d loose scripts, %d animation files" %
+                   (name, counts["packs"], counts["scripts"], counts["animations"]),
+                   "workshop.json", 0,
+                   "Steam: %s. Inventory only. Use the original project for build checks." % status)
+        return bool(counts["packs"] and not self.main_zones and not self.gdts
+                    and not counts["scripts"] and not counts["animations"])
+
     def check_workshop(self):
         cid = "workshop"
+        if self.r.ran.get(cid):
+            return
         wj = os.path.join(self.target, "zone", "workshop.json")
         if self.kind != "project" or not os.path.isdir(os.path.join(self.target, "zone")):
             if not os.path.isfile(wj):
@@ -1504,6 +1574,12 @@ class Checker:
             raise FileNotFoundError("Folder not found: %s" % self.target)
         self.sound_banks, self.model_files, self.images, self.map_stem, self.zone_names = [], [], [], "", set()
         self.discover()
+        if self.workshop_inventory():
+            for cid in CHECK_TITLES:
+                if cid != "workshop":
+                    self.r.skipped[cid] = "Compiled Workshop inventory only"
+            self.r.stats["seconds"] = round(time.time() - t0, 1)
+            return self.r
         self.log("Indexing Mod Tools assets (first time takes a minute, then cached) ...")
         self.stock = stock_index(self.tools_root, self.use_cache, self.log)
         self.r.env["stock_names"] = len(self.stock["names"])
